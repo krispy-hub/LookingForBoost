@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.4.0"
+local VERSION = "0.5.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -77,16 +77,54 @@ local pages = {}
 local statusText = {}
 local summaryText = {}
 local boosterTiles = {}
-local boosteeTiles = {}
+local boosteeRows = {}
+local boosterCards = {}
+local viewedDungeon = DUNGEONS[1]
+local boosteeHeading = nil
+local boosteeEmpty = nil
+local sampleMode = false
 local selectedDungeon = DUNGEONS[1]
 local editor = {}
 
 -- Placeholder counts until player sync is built.
 local queueCounts = {}
-local boosterCounts = {}
+local availableBoosters = {}
 for _, name in ipairs(DUNGEONS) do
     queueCounts[name] = 0
-    boosterCounts[name] = 0
+    availableBoosters[name] = {}
+end
+
+-- Sample boosters for layout testing only, toggled with /lfb sample.
+-- Real booster listings arrive with player sync.
+local function SetSampleBoosters(enabled)
+    sampleMode = enabled
+    for _, name in ipairs(DUNGEONS) do
+        availableBoosters[name] = {}
+    end
+    if not enabled then
+        return
+    end
+    availableBoosters["Ragefire Chasm"] = {
+        { name = "Krispy", level = 60, class = "Mage", gold = "5",
+          mobs = "120", time = "8", notes = "Full clear, summons available",
+          partySize = 3, partyMax = 5 },
+        { name = "Boostmaster", level = 60, class = "Paladin", gold = "4",
+          mobs = "90", time = "6", notes = "Fast runs, no loot reserved",
+          partySize = 1, partyMax = 5 },
+        { name = "DungeonDad", level = 58, class = "Warrior", gold = "6",
+          mobs = "140", time = "10", notes = "All loot yours",
+          partySize = 5, partyMax = 5 },
+    }
+    availableBoosters["Ruins of Lordaeron"] = {
+        { name = "Krispy", level = 60, class = "Mage", gold = "6",
+          mobs = "150", time = "10", notes = "Full clear",
+          partySize = 2, partyMax = 5 },
+    }
+    availableBoosters["Shadowfang Keep"] = {
+        { name = "Boostmaster", level = 60, class = "Paladin", gold = "8",
+          mobs = "180", time = "12", notes = "Fast runs",
+          partySize = 4, partyMax = 5 },
+    }
 end
 
 local function Print(message)
@@ -183,7 +221,7 @@ local function RefreshBoosteeStatus()
             " dungeon(s). Player sync is not built yet, so boosters cannot see this queue yet.")
     else
         SetStatus("boostee",
-            "Click dungeon tiles to select them, then click Join Queue.")
+            "Check dungeons to queue anonymously, click a dungeon to browse its boosters, and choose who to request an invite from.")
     end
 end
 
@@ -241,6 +279,68 @@ local function RefreshEditor()
     editor.notes:SetText(entry.notes)
 end
 
+
+local function RefreshBoosteeWindow()
+    local db = DB()
+    for _, name in ipairs(DUNGEONS) do
+        local row = boosteeRows[name]
+        if row then
+            row.check:SetChecked(db.boostee[name])
+            local bg = (name == viewedDungeon) and COLORS.tileOn
+                or COLORS.tileOff
+            row.bg:SetColorTexture(bg[1], bg[2], bg[3], 1)
+            if name == viewedDungeon then
+                SetTileBorder(row, COLORS.borderSelected)
+            else
+                SetTileBorder(row, COLORS.borderOff)
+            end
+            SetTileCount(row, #availableBoosters[name])
+        end
+    end
+
+    if boosteeHeading then
+        boosteeHeading:SetText("Boosters for " .. DisplayName(viewedDungeon))
+    end
+
+    local boosters = availableBoosters[viewedDungeon] or {}
+    if boosteeEmpty then
+        boosteeEmpty:SetShown(#boosters == 0)
+    end
+    for index, card in ipairs(boosterCards) do
+        local booster = boosters[index]
+        if booster then
+            card.frame:Show()
+            card.booster = booster
+            card.name:SetText(booster.name ..
+                "  |cffbbbbbbLevel " .. booster.level .. " " ..
+                booster.class .. "|r")
+            local spots = booster.partyMax - booster.partySize
+            if spots > 0 then
+                card.party:SetText("Party " .. booster.partySize .. "/" ..
+                    booster.partyMax .. " - " .. spots ..
+                    (spots == 1 and " spot open" or " spots open"))
+                card.party:SetTextColor(COLORS.green[1], COLORS.green[2],
+                    COLORS.green[3])
+                card.choose:SetText("Choose")
+                card.choose:Enable()
+            else
+                card.party:SetText("Party " .. booster.partySize .. "/" ..
+                    booster.partyMax .. " - Full")
+                card.party:SetTextColor(1, 0.3, 0.3)
+                card.choose:SetText("Party Full")
+                card.choose:Disable()
+            end
+            card.details:SetText("|cffffd100" .. booster.gold ..
+                "g|r per run    " .. booster.mobs .. " mobs    " ..
+                booster.time .. " min")
+            card.notes:SetText(booster.notes or "")
+        else
+            card.frame:Hide()
+            card.booster = nil
+        end
+    end
+end
+
 local function RefreshTiles()
     local db = DB()
     for _, name in ipairs(DUNGEONS) do
@@ -263,25 +363,6 @@ local function RefreshTiles()
             tile.detail:SetTextColor(color[1], color[2], color[3])
         end
 
-        local btile = boosteeTiles[name]
-        if btile then
-            local selected = db.boostee[name]
-            local bg = selected and COLORS.tileOn or COLORS.tileOff
-            btile.bg:SetColorTexture(bg[1], bg[2], bg[3], 1)
-            if selected then
-                SetTileBorder(btile, COLORS.borderSelected)
-                btile.detail:SetText(db.queued and "Queued" or "Selected")
-                btile.detail:SetTextColor(COLORS.green[1], COLORS.green[2],
-                    COLORS.green[3])
-            else
-                SetTileBorder(btile, COLORS.borderOff)
-                btile.detail:SetText("Click to queue")
-                btile.detail:SetTextColor(COLORS.dim[1], COLORS.dim[2],
-                    COLORS.dim[3])
-            end
-            btile.name:SetTextColor(1, 1, 1)
-            SetTileCount(btile, boosterCounts[name] or 0)
-        end
     end
 
     if summaryText.booster then
@@ -295,22 +376,7 @@ local function RefreshTiles()
             CountSelectedBoosteeDungeons() .. "|r    " ..
             (db.queued and "|cff00ccffIn queue|r" or "Not in queue"))
     end
-    if editor.selectedList then
-        local selected = {}
-        for _, name in ipairs(DUNGEONS) do
-            if db.boostee[name] then
-                table.insert(selected, name)
-            end
-        end
-        if #selected == 0 then
-            editor.selectedList:SetText(
-                "No dungeons selected yet. Click tiles above to select the dungeons you want boosted.")
-        else
-            editor.selectedList:SetText("Selected: " ..
-                table.concat(selected, ", "))
-        end
-    end
-
+    RefreshBoosteeWindow()
     RefreshEditor()
     RefreshBoosterStatus()
     RefreshBoosteeStatus()
@@ -551,8 +617,7 @@ end
 local function BuildBoosteePage(frame)
     local page = CreatePage(frame, "boostee")
 
-    local heading = CreateLabel(page, "Available Boosters",
-        "GameFontNormalLarge")
+    local heading = CreateLabel(page, "Dungeon List", "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -40)
     heading:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
 
@@ -565,7 +630,7 @@ local function BuildBoosteePage(frame)
     join:SetScript("OnClick", function()
         if CountSelectedBoosteeDungeons() == 0 then
             SetStatus("boostee",
-                "Click at least one dungeon tile before joining the queue.")
+                "Check at least one dungeon before joining the queue.")
             return
         end
         DB().queued = true
@@ -584,27 +649,162 @@ local function BuildBoosteePage(frame)
     refresh:SetScript("OnClick", function()
         RefreshTiles()
         SetStatus("boostee",
-            "Refreshed. Available booster counts stay at 0 until player sync is built.")
+            "Refreshed. Booster listings stay empty until player sync is built.")
     end)
 
+    -- Left: every dungeon in compact rows. The checkbox queues you
+    -- anonymously, clicking the row browses that dungeon's boosters.
+    local listPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
+    listPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 19, -72)
+    listPanel:SetSize(312, 596)
+
     for index, name in ipairs(DUNGEONS) do
-        boosteeTiles[name] = CreateTile(page, name, index, function(clicked)
-            DB().boostee[clicked] = not DB().boostee[clicked]
+        local row = CreateFrame("Button", nil, listPanel)
+        row:SetSize(296, 19)
+        row:SetPoint("TOPLEFT", listPanel, "TOPLEFT", 8, -8 - (index - 1) * 20)
+        row:RegisterForClicks("LeftButtonUp")
+
+        local bg = row:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints(row)
+
+        local borders = {}
+        local edges = {
+            { "TOPLEFT", "TOPRIGHT", 0, 1 },
+            { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 1 },
+            { "TOPLEFT", "BOTTOMLEFT", 1, 0 },
+            { "TOPRIGHT", "BOTTOMRIGHT", 1, 0 },
+        }
+        for _, edge in ipairs(edges) do
+            local tex = row:CreateTexture(nil, "BORDER")
+            tex:SetPoint(edge[1], row, edge[1], 0, 0)
+            tex:SetPoint(edge[2], row, edge[2], 0, 0)
+            if edge[3] > 0 then tex:SetWidth(edge[3]) end
+            if edge[4] > 0 then tex:SetHeight(edge[4]) end
+            table.insert(borders, tex)
+        end
+
+        local check = CreateFrame("CheckButton", nil, row,
+            "UICheckButtonTemplate")
+        check:SetSize(18, 18)
+        check:SetPoint("LEFT", row, "LEFT", 4, 0)
+        check:SetScript("OnClick", function(self)
+            DB().boostee[name] = self:GetChecked() and true or false
             RefreshTiles()
         end)
+
+        local nameLabel = CreateLabel(row, DisplayName(name),
+            "GameFontHighlightSmall")
+        nameLabel:SetPoint("LEFT", check, "RIGHT", 4, 0)
+        nameLabel:SetWidth(218)
+
+        local countBg = row:CreateTexture(nil, "ARTWORK")
+        countBg:SetSize(30, 16)
+        countBg:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+
+        local countText = CreateLabel(row, "0", "GameFontHighlightSmall")
+        countText:SetPoint("CENTER", countBg, "CENTER", 0, 0)
+        countText:SetJustifyH("CENTER")
+
+        row:SetScript("OnClick", function()
+            viewedDungeon = name
+            RefreshTiles()
+        end)
+
+        boosteeRows[name] = {
+            button = row,
+            bg = bg,
+            borders = borders,
+            check = check,
+            name = nameLabel,
+            countBg = countBg,
+            countText = countText,
+        }
     end
 
-    local summaryPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-    summaryPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 19, -562)
-    summaryPanel:SetPoint("TOPRIGHT", page, "TOPRIGHT", -19, -562)
-    summaryPanel:SetHeight(112)
+    -- Right: boosters for the viewed dungeon. The boostee chooses, and
+    -- choosing requests an invite from that booster. Boosters never see
+    -- boostee names before that moment.
+    boosteeHeading = CreateLabel(page, "", "GameFontNormalLarge")
+    boosteeHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 352, -72)
+    boosteeHeading:SetTextColor(COLORS.green[1], COLORS.green[2],
+        COLORS.green[3])
 
-    local selectedList = CreateLabel(summaryPanel, "", "GameFontHighlight")
-    selectedList:SetPoint("TOPLEFT", summaryPanel, "TOPLEFT", 16, -14)
-    selectedList:SetPoint("BOTTOMRIGHT", summaryPanel, "BOTTOMRIGHT", -16, 14)
-    selectedList:SetJustifyH("LEFT")
-    selectedList:SetJustifyV("TOP")
-    editor.selectedList = selectedList
+    local privacy = CreateLabel(page,
+        "Boosters cannot see your name or message you. Nothing happens until you choose one, and choosing requests an invite from that booster.",
+        "GameFontHighlightSmall")
+    privacy:SetPoint("TOPLEFT", page, "TOPLEFT", 352, -98)
+    privacy:SetWidth(600)
+    privacy:SetJustifyH("LEFT")
+    privacy:SetTextColor(COLORS.soft[1], COLORS.soft[2], COLORS.soft[3])
+
+    local cardsPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
+    cardsPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 348, -132)
+    cardsPanel:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -19, 72)
+
+    boosteeEmpty = CreateLabel(cardsPanel,
+        "No boosters listed for this dungeon yet.\n\nWhen boosters list themselves, they will appear here with their price, run details, and how full their party is. You pick who to request an invite from.",
+        "GameFontHighlight")
+    boosteeEmpty:SetPoint("CENTER", cardsPanel, "CENTER", 0, 0)
+    boosteeEmpty:SetWidth(480)
+    boosteeEmpty:SetJustifyH("CENTER")
+
+    local scroll = CreateFrame("ScrollFrame", nil, cardsPanel,
+        "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", cardsPanel, "TOPLEFT", 8, -8)
+    scroll:SetPoint("BOTTOMRIGHT", cardsPanel, "BOTTOMRIGHT", -30, 8)
+
+    local child = CreateFrame("Frame", nil, scroll)
+    child:SetSize(560, 12 * 102)
+    scroll:SetScrollChild(child)
+
+    for index = 1, 12 do
+        local cardFrame = CreateFrame("Frame", nil, child,
+            "InsetFrameTemplate")
+        cardFrame:SetSize(552, 92)
+        cardFrame:SetPoint("TOPLEFT", child, "TOPLEFT", 4,
+            -(index - 1) * 102)
+        cardFrame:Hide()
+
+        local cardName = CreateLabel(cardFrame, "", "GameFontNormal")
+        cardName:SetPoint("TOPLEFT", cardFrame, "TOPLEFT", 14, -12)
+
+        local party = CreateLabel(cardFrame, "", "GameFontHighlight")
+        party:SetPoint("TOPLEFT", cardFrame, "TOPLEFT", 14, -36)
+
+        local details = CreateLabel(cardFrame, "", "GameFontHighlight")
+        details:SetPoint("TOPLEFT", cardFrame, "TOPLEFT", 14, -58)
+
+        local notes = CreateLabel(cardFrame, "", "GameFontHighlightSmall")
+        notes:SetPoint("TOPLEFT", cardFrame, "TOPLEFT", 240, -58)
+        notes:SetWidth(190)
+        notes:SetTextColor(COLORS.dim[1], COLORS.dim[2], COLORS.dim[3])
+
+        local card = {
+            frame = cardFrame,
+            name = cardName,
+            party = party,
+            details = details,
+            notes = notes,
+            booster = nil,
+        }
+
+        local choose = CreateButton(cardFrame, "Choose", 110, 30)
+        choose:SetPoint("TOPRIGHT", cardFrame, "TOPRIGHT", -14, -14)
+        choose:SetScript("OnClick", function()
+            if not card.booster then
+                return
+            end
+            -- With player sync, this sends an invite request to the
+            -- booster, who then sees who asked and can invite.
+            SetStatus("boostee", "Invite requested from " ..
+                card.booster.name .. " for " .. viewedDungeon ..
+                ". They will invite you if they accept." ..
+                (sampleMode and " (Sample data, no request was sent.)" or ""))
+        end)
+        card.choose = choose
+
+        boosterCards[index] = card
+    end
 
     AddStatusAndBack(page, "boostee")
 end
@@ -640,7 +840,14 @@ SLASH_LOOKINGFORBOOST2 = "/lookingforboost"
 SlashCmdList["LOOKINGFORBOOST"] = function(input)
     input = strtrim(string.lower(input or ""))
     local frame = BuildMainFrame()
-    if input == "booster" or input == "boostee" then
+    if input == "sample" then
+        SetSampleBoosters(not sampleMode)
+        frame:Show()
+        ShowPage("boostee")
+        SetStatus("boostee", sampleMode and
+            "Sample boosters on, for layout testing. Type /lfb sample again to clear them." or
+            "Sample boosters cleared.")
+    elseif input == "booster" or input == "boostee" then
         frame:Show()
         ShowPage(input)
     elseif frame:IsShown() then
