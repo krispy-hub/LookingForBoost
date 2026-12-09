@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.11.1"
+local VERSION = "0.12.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -99,7 +99,7 @@ local function SetDungeonArt(texture, name)
         return
     end
     texture:SetTexture("Interface\\Icons\\" .. art[2])
-    texture:SetTexCoord(0, 1, 0.28, 0.72)
+    texture:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 end
 
 -- Approximate level ranges, shown so players can judge fit at a glance.
@@ -475,17 +475,9 @@ local function RefreshBoosteeWindow()
     end
 
     local boosters = AvailableBoosters(viewedDungeon)
-    if not db.boostee[viewedDungeon] then
-        boosters = {}
-    end
     if boosteeEmpty then
         boosteeEmpty:SetShown(#boosters == 0)
-        if not db.boostee[viewedDungeon] then
-            boosteeEmpty:SetText("Check " .. viewedDungeon ..
-                " in the dungeon list and turn In Queue on to see its boosters.\n\nBoosters only appear for dungeons you are queued for, so nobody can chase you for runs you did not ask for.")
-        else
-            boosteeEmpty:SetText("No boosters listed for this dungeon yet.\n\nWhen boosters list themselves, they will appear here with their price, run details, and how full their party is. You pick who to request an invite from.")
-        end
+        boosteeEmpty:SetText("No boosters listed for this dungeon yet.\n\nWhen boosters list themselves, they will appear here with their price, run details, and how full their party is. You pick who to request an invite from.")
     end
     for index, card in ipairs(boosterCards) do
         local booster = boosters[index]
@@ -558,7 +550,7 @@ local function RefreshTiles()
             local enabled = db.booster[name].enabled
             local bg = enabled and COLORS.tileOn or COLORS.tileOff
             tile.bg:SetColorTexture(bg[1], bg[2], bg[3], 1)
-            tile.overlay:SetColorTexture(0, 0, 0, enabled and 0.30 or 0.55)
+            tile.overlay:SetColorTexture(0, 0, 0, enabled and 0.10 or 0.35)
             tile.checkBadge:SetShown(enabled)
             if name == selectedDungeon then
                 SetTileBorder(tile, COLORS.borderSelected)
@@ -704,9 +696,8 @@ local function BuildRolePage(frame)
             COLORS.tileOff[3], 1)
 
         local art = card:CreateTexture(nil, "BACKGROUND")
-        art:SetPoint("TOPLEFT", card, "TOPLEFT", 2, -2)
-        art:SetPoint("TOPRIGHT", card, "TOPRIGHT", -2, -2)
-        art:SetHeight(118)
+        art:SetSize(110, 110)
+        art:SetPoint("TOP", card, "TOP", 0, -6)
         SetDungeonArt(art, artDungeon)
 
         local overlay = card:CreateTexture(nil, "BORDER")
@@ -778,7 +769,8 @@ local function CreateTile(page, name, index, onClick)
     bg:SetAllPoints(tile)
 
     local art = tile:CreateTexture(nil, "BACKGROUND")
-    art:SetAllPoints(tile)
+    art:SetSize(68, 68)
+    art:SetPoint("RIGHT", tile, "RIGHT", -2, 0)
     SetDungeonArt(art, name)
 
     local overlay = tile:CreateTexture(nil, "BORDER")
@@ -927,8 +919,8 @@ local function BuildBoosterPage(frame)
     editorPanel:SetHeight(112)
 
     local editorArt = editorPanel:CreateTexture(nil, "ARTWORK")
-    editorArt:SetSize(148, 104)
-    editorArt:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 4, -4)
+    editorArt:SetSize(100, 100)
+    editorArt:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 28, -6)
     editor.art = editorArt
 
     local editorName = CreateLabel(editorPanel, "", "GameFontNormalLarge")
@@ -999,7 +991,7 @@ local function BuildBoosteePage(frame)
         DB().queued = not DB().queued
         RefreshTiles()
         SetStatus("boostee", DB().queued and
-            "You are in queue. Boosters see only an anonymous count, and you can now see boosters for your checked dungeons." or
+            "You are in queue. Boosters see only an anonymous count for your checked dungeons." or
             "You left the queue. Your checked dungeons are kept for next time.")
     end)
     editor.queueToggle = queueToggle
