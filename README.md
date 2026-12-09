@@ -15,15 +15,20 @@ and none of its code is carried over.
 
 ## Booster window
 
-- **Boostees In Queue**: queue counts for all 29 WoW Forever dungeons (20 Classic plus the 9 new Forever dungeons, marked New).
-- **Dungeon List**: check the dungeons you boost and set Gold / Run,
-  Total Mobs, Run Time (Min), and Notes for each. Entries save automatically.
+- **Tile board**: all 29 WoW Forever dungeons visible at once (20 Classic
+  plus the 9 new Forever dungeons, marked New), each tile showing how many
+  boostees are in queue for it.
+- Click a tile to load it into the editor strip at the bottom, check
+  **I boost this**, and set Gold / Run, Total Mobs, Run Time (Min), and
+  Notes. Entries save automatically and show on the tile.
 - **List Self / Delist / Refresh**: listing controls.
 
 ## Boostee window
 
-- **Dungeon List**: check the dungeons you want boosted.
-- **Available Boosters**: booster listings will appear here.
+- **Tile board**: all 29 dungeons visible at once, each tile showing how
+  many boosters are available for it.
+- Click tiles to select the dungeons you want boosted. Your selections
+  are summarized in the strip at the bottom.
 - **Join Queue / Leave Queue / Refresh**: queue controls.
 
 ## Install
@@ -36,6 +41,8 @@ nested one level too deep and WoW will not see it. Then log in or type
 
 ## Status
 
-v0.3.0: role picker, Booster and Boostee windows, saved entries and
-selections, and local list/queue state. Player-to-player sync is not built
+v0.4.0: role picker plus Booster and Boostee tile boards. All 29 dungeons
+are visible at once, each tile shows its queue or booster count, and no
+dungeon is listed twice. Clicking a Booster tile loads it into the editor
+strip at the bottom. Entries, selections, and listed/queued state save. Player-to-player sync is not built
 yet, so queue counts stay at 0 and Available Boosters stays empty.
