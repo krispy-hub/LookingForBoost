@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.11.0"
+local VERSION = "0.11.1"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -100,13 +100,6 @@ local function SetDungeonArt(texture, name)
     end
     texture:SetTexture("Interface\\Icons\\" .. art[2])
     texture:SetTexCoord(0, 1, 0.28, 0.72)
-end
-        if exists then
-            texture:SetTexture(path)
-            break
-        end
-    end
-    texture:SetTexCoord(0.02, 0.70, 0.05, 0.95)
 end
 
 -- Approximate level ranges, shown so players can judge fit at a glance.
