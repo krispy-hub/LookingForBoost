@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.13.0"
+local VERSION = "0.14.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -184,6 +184,9 @@ local editor = {}
 -- Placeholder counts until player sync is built.
 local queueCounts = {}
 local availableBoosters = {}
+local remoteBoosters = {}
+local remoteQueues = {}
+local BroadcastSync = nil
 for _, name in ipairs(DUNGEONS) do
     queueCounts[name] = 0
     availableBoosters[name] = {}
@@ -446,6 +449,41 @@ local function RebuildLocalListings()
             end
         end
     end
+    local now = time and time() or 0
+    for sender, remote in pairs(remoteBoosters) do
+        if remote.expiry < now then
+            remoteBoosters[sender] = nil
+        else
+            for dungeonName, entry in pairs(remote.entries) do
+                if availableBoosters[dungeonName] then
+                    table.insert(availableBoosters[dungeonName], {
+                        name = sender,
+                        level = remote.level,
+                        class = remote.class,
+                        gold = entry.gold,
+                        mobs = entry.mobs,
+                        time = entry.time,
+                        notes = entry.notes,
+                        partySize = remote.partySize,
+                        partyMax = 5,
+                        dungeons = remote.dungeons,
+                        currentDungeon = remote.currentDungeon,
+                    })
+                end
+            end
+        end
+    end
+    for sender, remote in pairs(remoteQueues) do
+        if remote.expiry < now then
+            remoteQueues[sender] = nil
+        else
+            for _, dungeonName in ipairs(remote.dungeons) do
+                if queueCounts[dungeonName] then
+                    queueCounts[dungeonName] = queueCounts[dungeonName] + 1
+                end
+            end
+        end
+    end
 end
 
 local function AvailableBoosters(name)
@@ -566,7 +604,7 @@ local function RefreshTiles()
             local enabled = db.booster[name].enabled
             local bg = enabled and COLORS.tileOn or COLORS.tileOff
             tile.bg:SetColorTexture(bg[1], bg[2], bg[3], 1)
-            tile.overlay:SetColorTexture(0, 0, 0, enabled and 0.22 or 0.48)
+            tile.overlay:SetColorTexture(0, 0, 0, enabled and 0.18 or 0.38)
             tile.checkBadge:SetShown(enabled)
             if name == selectedDungeon then
                 SetTileBorder(tile, COLORS.borderSelected)
@@ -597,6 +635,14 @@ local function RefreshTiles()
     end
     if editor.boosteeLegend then
         editor.boosteeLegend:SetText(#AvailableBoosters(viewedDungeon))
+    end
+    if editor.boosterLegendLabel then
+        editor.boosterLegendLabel:SetText("boostees waiting for " ..
+            selectedDungeon)
+    end
+    if editor.boosteeLegendLabel then
+        editor.boosteeLegendLabel:SetText("boosters listed for " ..
+            viewedDungeon)
     end
     if editor.listToggle then
         editor.listToggle:SetText(db.listed and "Listed: On" or "Listed: Off")
@@ -674,7 +720,7 @@ local function AddCountLegend(page, text, x, y)
     local label = CreateLabel(page, text, "GameFontHighlight")
     label:SetPoint("LEFT", pill, "RIGHT", 8, 0)
     label:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
-    return pillText
+    return pillText, label
 end
 
 local function BuildRolePage(frame)
@@ -694,9 +740,9 @@ local function BuildRolePage(frame)
     sub:SetTextColor(COLORS.soft[1], COLORS.soft[2], COLORS.soft[3])
 
     local cards = {
-        { "booster", "Booster", "The Deadmines",
+        { "booster", "Booster", "Ragefire Chasm",
           "Offer boosts. Get chosen." },
-        { "boostee", "Boostee", "Scarlet Monastery",
+        { "boostee", "Boostee", "Shadowfang Keep",
           "Queue up. Choose your booster." },
     }
     for index, cardInfo in ipairs(cards) do
@@ -713,7 +759,7 @@ local function BuildRolePage(frame)
         bg:SetColorTexture(COLORS.tileOff[1], COLORS.tileOff[2],
             COLORS.tileOff[3], 1)
 
-        local art = card:CreateTexture(nil, "BACKGROUND")
+        local art = card:CreateTexture(nil, "ARTWORK")
         art:SetPoint("TOPLEFT", card, "TOPLEFT", 2, -2)
         art:SetPoint("TOPRIGHT", card, "TOPRIGHT", -2, -2)
         art:SetHeight(118)
@@ -787,7 +833,7 @@ local function CreateTile(page, name, index, onClick)
     local bg = tile:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(tile)
 
-    local art = tile:CreateTexture(nil, "BACKGROUND")
+    local art = tile:CreateTexture(nil, "ARTWORK")
     art:SetAllPoints(tile)
     SetDungeonArt(art, name)
 
@@ -895,11 +941,11 @@ local function BuildBoosterPage(frame)
     summaryText.booster = summary
 
     local visibleText = CreateLabel(page, "", "GameFontHighlight")
-    visibleText:SetPoint("TOPRIGHT", page, "TOPRIGHT", -24, -70)
+    visibleText:SetPoint("TOPRIGHT", page, "TOPRIGHT", -188, -70)
     visibleText:SetJustifyH("RIGHT")
     editor.visibleText = visibleText
 
-    editor.boosterLegend = AddCountLegend(page, "boostees waiting", -70, -62)
+    editor.boosterLegend, editor.boosterLegendLabel = AddCountLegend(page, "boostees waiting", -110, -62)
 
     local listToggle = CreateButton(page, "Listed: Off", 170, 28)
     listToggle:SetPoint("TOPRIGHT", page, "TOPRIGHT", -188, -36)
@@ -920,6 +966,7 @@ local function BuildBoosterPage(frame)
     local refresh = CreateButton(page, "Refresh", 130, 28)
     refresh:SetPoint("LEFT", listToggle, "RIGHT", 8, 0)
     refresh:SetScript("OnClick", function()
+        if BroadcastSync then BroadcastSync(true) end
         RefreshTiles()
         SetStatus("booster", "Checked just now at " ..
             date("%I:%M %p") ..
@@ -1022,6 +1069,7 @@ local function BuildBoosteePage(frame)
     local refresh = CreateButton(page, "Refresh", 130, 28)
     refresh:SetPoint("LEFT", queueToggle, "RIGHT", 8, 0)
     refresh:SetScript("OnClick", function()
+        if BroadcastSync then BroadcastSync(true) end
         RefreshTiles()
         SetStatus("boostee", "Checked for new boosters at " ..
             date("%I:%M %p") ..
@@ -1030,7 +1078,7 @@ local function BuildBoosteePage(frame)
 
     -- Left: every dungeon in compact rows. The checkbox queues you
     -- anonymously, clicking the row browses that dungeon's boosters.
-    editor.boosteeLegend = AddCountLegend(page, "boosters listed", -70, -62)
+    editor.boosteeLegend, editor.boosteeLegendLabel = AddCountLegend(page, "boosters listed", -110, -62)
 
     local listPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
     listPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 19, -110)
@@ -1252,6 +1300,9 @@ local function BuildBoosteePage(frame)
             if sampleMode or card.booster.isSelf then
                 local playerName = UnitName and UnitName("player") or "Boostee"
                 ShowInviteRequest(playerName, viewedDungeon, true)
+            elseif C_ChatInfo and C_ChatInfo.SendAddonMessage then
+                C_ChatInfo.SendAddonMessage("LFB1",
+                    "R|" .. viewedDungeon, "WHISPER", card.booster.name)
             end
             SetStatus("boostee", "Invite requested from " ..
                 card.booster.name .. " for " .. viewedDungeon ..
@@ -1298,7 +1349,15 @@ local function ShowInviteRequest(requester, dungeon, isPreview)
 
         local decline = CreateButton(frame, "Decline", 150, 32)
         decline:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 20)
-        decline:SetScript("OnClick", function() frame:Hide() end)
+        decline:SetScript("OnClick", function()
+            frame:Hide()
+            if requestPopup.requester and not requestPopup.isPreview
+                and C_ChatInfo and C_ChatInfo.SendAddonMessage then
+                C_ChatInfo.SendAddonMessage("LFB1",
+                    "D|" .. (requestPopup.dungeon or ""), "WHISPER",
+                    requestPopup.requester)
+            end
+        end)
 
         requestPopup = { frame = frame, text = text, accept = accept }
     end
@@ -1309,6 +1368,9 @@ local function ShowInviteRequest(requester, dungeon, isPreview)
         (isPreview and
             "\n\n|cff999999Preview: this popup appears on the booster's screen when a boostee chooses them.|r"
             or ""))
+    requestPopup.requester = requester
+    requestPopup.dungeon = dungeon
+    requestPopup.isPreview = isPreview
     requestPopup.accept:SetAttribute("macrotext", "/invite " .. requester)
     requestPopup.frame:Show()
 end
@@ -1362,12 +1424,150 @@ SlashCmdList["LOOKINGFORBOOST"] = function(input)
     end
 end
 
+
+-- Player sync over a shared addon channel. Boosters broadcast listings,
+-- boostees broadcast anonymous queue demand (names are never shown to
+-- boosters, only counts), Choose whispers an invite request.
+local SYNC_PREFIX = "LFB1"
+local SYNC_CHANNEL = "LookingForBoostSync"
+
+local function SyncChannelIndex()
+    if GetChannelName then
+        local index = GetChannelName(SYNC_CHANNEL)
+        if index and index > 0 then
+            return index
+        end
+    end
+    return nil
+end
+
+local function SendSync(message)
+    if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then
+        return
+    end
+    local index = SyncChannelIndex()
+    if index then
+        C_ChatInfo.SendAddonMessage(SYNC_PREFIX, message, "CHANNEL", index)
+    end
+end
+
+local function CleanField(value)
+    return string.gsub(value or "", "[|~;,]", " ")
+end
+
+BroadcastSync = function(askOthers)
+    local db = DB()
+    if db.listed then
+        local entries = {}
+        for _, name in ipairs(DUNGEONS) do
+            local entry = db.booster[name]
+            if entry.enabled then
+                table.insert(entries, name .. "~" .. CleanField(entry.gold) ..
+                    "~" .. CleanField(entry.mobs) .. "~" ..
+                    CleanField(entry.time) .. "~" .. CleanField(entry.notes))
+            end
+        end
+        local partySize = 1
+        if GetNumGroupMembers then
+            partySize = math.max(1, GetNumGroupMembers())
+        end
+        local current = ""
+        if IsInInstance and IsInInstance() and GetInstanceInfo then
+            current = GetInstanceInfo() or ""
+        end
+        SendSync("L|" .. (UnitLevel and UnitLevel("player") or 60) .. "|" ..
+            (UnitClass and UnitClass("player") or "") .. "|" .. partySize ..
+            "|" .. CleanField(current) .. "|" ..
+            table.concat(entries, ";"))
+    end
+    if db.queued then
+        local queued = {}
+        for _, name in ipairs(DUNGEONS) do
+            if db.boostee[name] then
+                table.insert(queued, name)
+            end
+        end
+        SendSync("Q|" .. table.concat(queued, ","))
+    end
+    if askOthers then
+        SendSync("PING")
+    end
+end
+
+local function SplitFields(text, separator)
+    local fields = {}
+    for field in string.gmatch(text .. separator,
+        "([^" .. separator .. "]*)" .. separator) do
+        table.insert(fields, field)
+    end
+    return fields
+end
+
+local function HandleSyncMessage(message, sender)
+    local playerName = UnitName and UnitName("player") or ""
+    if sender == playerName or sender == "" then
+        return
+    end
+    local kind = string.sub(message, 1, 1)
+    local now = time and time() or 0
+    if kind == "L" then
+        local fields = SplitFields(message, "|")
+        local remote = {
+            level = tonumber(fields[2]) or 60,
+            class = fields[3] or "",
+            partySize = tonumber(fields[4]) or 1,
+            currentDungeon = fields[5] ~= "" and fields[5] or nil,
+            entries = {},
+            dungeons = {},
+            expiry = now + 75,
+        }
+        for _, entryText in ipairs(SplitFields(fields[6] or "", ";")) do
+            local parts = SplitFields(entryText, "~")
+            if parts[1] and parts[1] ~= "" then
+                remote.entries[parts[1]] = {
+                    gold = parts[2] or "",
+                    mobs = parts[3] or "",
+                    time = parts[4] or "",
+                    notes = parts[5] or "",
+                }
+                table.insert(remote.dungeons, parts[1])
+            end
+        end
+        remoteBoosters[sender] = remote
+    elseif kind == "Q" then
+        local fields = SplitFields(message, "|")
+        remoteQueues[sender] = {
+            dungeons = SplitFields(fields[2] or "", ","),
+            expiry = now + 75,
+        }
+    elseif message == "PING" then
+        BroadcastSync(false)
+        return
+    elseif kind == "R" then
+        local fields = SplitFields(message, "|")
+        ShowInviteRequest(sender, fields[2] or "", false)
+        return
+    elseif kind == "D" then
+        for key in pairs(requestedBoosters) do
+            if string.find(key, sender, 1, true) == 1 then
+                requestedBoosters[key] = nil
+            end
+        end
+        SetStatus("boostee", sender ..
+            " declined the invite request. You can choose another booster.")
+    end
+    if mainFrame and mainFrame:IsShown() then
+        RefreshTiles()
+    end
+end
+
 local autoRefresh = CreateFrame("Frame")
 local autoRefreshElapsed = 0
 autoRefresh:SetScript("OnUpdate", function(_, elapsed)
     autoRefreshElapsed = autoRefreshElapsed + elapsed
     if autoRefreshElapsed >= 20 then
         autoRefreshElapsed = 0
+        BroadcastSync(false)
         if mainFrame and mainFrame:IsShown() then
             RefreshTiles()
         end
@@ -1378,13 +1578,25 @@ local lastGroupSize = 1
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
-events:SetScript("OnEvent", function(_, event, loadedAddon)
+events:RegisterEvent("CHAT_MSG_ADDON")
+events:SetScript("OnEvent", function(_, event, loadedAddon, message, _, sender)
     if event == "ADDON_LOADED" and loadedAddon == ADDON_NAME then
         InitDB()
         if GetNumGroupMembers then
             lastGroupSize = math.max(1, GetNumGroupMembers())
         end
+        if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+            C_ChatInfo.RegisterAddonMessagePrefix(SYNC_PREFIX)
+        end
+        if JoinChannelByName then
+            JoinChannelByName(SYNC_CHANNEL)
+        end
+        BroadcastSync(true)
         Print("v" .. VERSION .. " loaded. Type /lfb to open.")
+    elseif event == "CHAT_MSG_ADDON" then
+        if loadedAddon == SYNC_PREFIX and message and sender then
+            HandleSyncMessage(message, sender)
+        end
     elseif event == "GROUP_ROSTER_UPDATE" then
         local size = 1
         if GetNumGroupMembers then
