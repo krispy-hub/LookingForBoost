@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.5.0"
+local VERSION = "0.6.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -58,14 +58,62 @@ local function DisplayName(name)
     return name
 end
 
+-- Dungeon art: Encounter Journal button art where the client has it,
+-- with a thematic icon as fallback. SetTexture reports success, so a
+-- missing texture falls through instead of showing a green box.
+local DUNGEON_ART = {
+    ["Ragefire Chasm"] = { "RagefireChasm", "Spell_Fire_FlameBolt" },
+    ["Hall of Thanes"] = { "HallofThanes", "INV_Helmet_03" },
+    ["Ruins of Lordaeron"] = { "RuinsOfLordaeron", "Spell_Shadow_DeathCoil" },
+    ["Wailing Caverns"] = { "WailingCaverns", "Spell_Nature_StrangleVines" },
+    ["The Deadmines"] = { "Deadmines", "INV_Misc_Pick_01" },
+    ["Shadowfang Keep"] = { "ShadowfangKeep", "Ability_Hunter_Pet_Wolf" },
+    ["Blackfathom Deeps"] = { "BlackfathomDeeps", "Spell_Frost_SummonWaterElemental" },
+    ["The Stockade"] = { "Stockade", "INV_Misc_Key_03" },
+    ["Excavation Site"] = { "ExcavationSite", "INV_Misc_Pick_01" },
+    ["City of Dalaran"] = { "CityofDalaran", "Spell_Arcane_PortalOrgrimmar" },
+    ["Gnomeregan"] = { "Gnomeregan", "INV_Gizmo_02" },
+    ["Razorfen Kraul"] = { "RazorfenKraul", "Ability_Hunter_Pet_Boar" },
+    ["Scarlet Monastery"] = { "ScarletMonastery", "Spell_Holy_HolyBolt" },
+    ["The Drowned City"] = { "DrownedCity", "Spell_Frost_SummonWaterElemental" },
+    ["Razorfen Downs"] = { "RazorfenDowns", "Ability_Hunter_Pet_Boar" },
+    ["Uldaman"] = { "Uldaman", "INV_Misc_Gem_Topaz_01" },
+    ["Krol'dok Stronghold"] = { "KroldokStronghold", "Ability_Hunter_Pet_Gorilla" },
+    ["Zul'Farrak"] = { "ZulFarrak", "Spell_Shadow_LifeDrain" },
+    ["Maraudon"] = { "Maraudon", "Spell_Nature_Earthquake" },
+    ["Temple of Atal'Hakkar"] = { "TempleofAtalHakkar", "Spell_Shadow_LifeDrain" },
+    ["Alcaz Prison"] = { "AlcazPrison", "INV_Misc_Key_03" },
+    ["Blackrock Depths"] = { "BlackrockDepths", "Spell_Fire_Volcano" },
+    ["Lower Blackrock Spire"] = { "BlackrockSpire", "INV_Misc_Head_Orc_01" },
+    ["Dire Maul"] = { "DireMaul", "Spell_Nature_StrangleVines" },
+    ["Blackmaw Hold"] = { "BlackmawHold", "Ability_Hunter_Pet_Bear" },
+    ["Scholomance"] = { "Scholomance", "Spell_Shadow_AnimateDead" },
+    ["Stratholme"] = { "Stratholme", "Spell_Shadow_DeathAndDecay" },
+    ["Shaper's Terrace"] = { "ShapersTerrace", "INV_Misc_Gem_Diamond_01" },
+    ["Upper Blackrock Spire"] = { "BlackrockSpire", "INV_Misc_Head_Dragon_Black" },
+}
+
+local function SetDungeonArt(texture, name)
+    local art = DUNGEON_ART[name]
+    if not art then
+        return
+    end
+    local ok = texture:SetTexture(
+        "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-" .. art[1])
+    if not ok then
+        texture:SetTexture("Interface\\Icons\\" .. art[2])
+    end
+    texture:SetTexCoord(0.04, 0.96, 0.08, 0.92)
+end
+
 local COLORS = {
-    tileOn = { 0.11, 0.13, 0.26, 1 },
-    tileOff = { 0.07, 0.08, 0.16, 1 },
-    borderOn = { 0.23, 0.25, 0.40, 1 },
-    borderOff = { 0.17, 0.19, 0.33, 1 },
+    tileOn = { 0.16, 0.12, 0.08, 1 },
+    tileOff = { 0.10, 0.09, 0.08, 1 },
+    borderOn = { 0.45, 0.34, 0.16, 1 },
+    borderOff = { 0.30, 0.26, 0.20, 1 },
     borderSelected = { 1, 0.82, 0, 1 },
     pillOn = { 0.05, 0.24, 0.12, 1 },
-    pillOff = { 0.14, 0.15, 0.25, 1 },
+    pillOff = { 0.16, 0.15, 0.13, 1 },
     gold = { 1, 0.82, 0 },
     green = { 0, 1, 0.44 },
     dim = { 0.45, 0.45, 0.45 },
@@ -349,6 +397,7 @@ local function RefreshTiles()
             local enabled = db.booster[name].enabled
             local bg = enabled and COLORS.tileOn or COLORS.tileOff
             tile.bg:SetColorTexture(bg[1], bg[2], bg[3], 1)
+            tile.overlay:SetColorTexture(0, 0, 0, enabled and 0.32 or 0.62)
             if name == selectedDungeon then
                 SetTileBorder(tile, COLORS.borderSelected)
             elseif enabled then
@@ -442,7 +491,7 @@ local TILE_WIDTH = 182
 local TILE_HEIGHT = 72
 local TILE_GAP = 8
 local GRID_LEFT = 19
-local GRID_TOP = -78
+local GRID_TOP = -202
 
 local function CreateTile(page, name, index, onClick)
     local column = (index - 1) % 5
@@ -457,6 +506,14 @@ local function CreateTile(page, name, index, onClick)
 
     local bg = tile:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(tile)
+
+    local art = tile:CreateTexture(nil, "BACKGROUND")
+    art:SetAllPoints(tile)
+    SetDungeonArt(art, name)
+
+    local overlay = tile:CreateTexture(nil, "BORDER")
+    overlay:SetAllPoints(tile)
+    overlay:SetColorTexture(0, 0, 0, 0.55)
 
     local borders = {}
     local edges = {
@@ -497,6 +554,7 @@ local function CreateTile(page, name, index, onClick)
     return {
         button = tile,
         bg = bg,
+        overlay = overlay,
         borders = borders,
         name = nameLabel,
         countBg = countBg,
@@ -560,8 +618,8 @@ local function BuildBoosterPage(frame)
     end
 
     local editorPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-    editorPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 19, -562)
-    editorPanel:SetPoint("TOPRIGHT", page, "TOPRIGHT", -19, -562)
+    editorPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 19, -78)
+    editorPanel:SetPoint("TOPRIGHT", page, "TOPRIGHT", -19, -78)
     editorPanel:SetHeight(112)
 
     local editorName = CreateLabel(editorPanel, "", "GameFontNormalLarge")
@@ -656,12 +714,45 @@ local function BuildBoosteePage(frame)
     -- anonymously, clicking the row browses that dungeon's boosters.
     local listPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
     listPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 19, -72)
-    listPanel:SetSize(312, 596)
+    listPanel:SetSize(340, 596)
+
+    local listScroll = CreateFrame("ScrollFrame", nil, listPanel,
+        "UIPanelScrollFrameTemplate")
+    listScroll:SetPoint("TOPLEFT", listPanel, "TOPLEFT", 8, -8)
+    listScroll:SetPoint("BOTTOMRIGHT", listPanel, "BOTTOMRIGHT", -30, 8)
+
+    local listChild = CreateFrame("Frame", nil, listScroll)
+    listChild:SetSize(302, 1150)
+    listScroll:SetScrollChild(listChild)
+
+    local GROUPS = {
+        { "Levels 13 to 20", 6 },
+        { "Levels 21 to 30", 7 },
+        { "Levels 31 to 45", 6 },
+        { "Levels 46 to 60", 10 },
+    }
+    local groupIndex = 1
+    local inGroup = 0
+    local rowY = -4
 
     for index, name in ipairs(DUNGEONS) do
-        local row = CreateFrame("Button", nil, listPanel)
-        row:SetSize(296, 19)
-        row:SetPoint("TOPLEFT", listPanel, "TOPLEFT", 8, -8 - (index - 1) * 20)
+        if inGroup == 0 then
+            local header = CreateLabel(listChild, GROUPS[groupIndex][1],
+                "GameFontNormal")
+            header:SetPoint("TOPLEFT", listChild, "TOPLEFT", 6, rowY - 4)
+            header:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
+            rowY = rowY - 28
+        end
+        inGroup = inGroup + 1
+        if inGroup >= GROUPS[groupIndex][2] then
+            inGroup = 0
+            groupIndex = groupIndex + 1
+        end
+
+        local row = CreateFrame("Button", nil, listChild)
+        row:SetSize(296, 30)
+        row:SetPoint("TOPLEFT", listChild, "TOPLEFT", 4, rowY)
+        rowY = rowY - 34
         row:RegisterForClicks("LeftButtonUp")
 
         local bg = row:CreateTexture(nil, "BACKGROUND")
@@ -685,20 +776,25 @@ local function BuildBoosteePage(frame)
 
         local check = CreateFrame("CheckButton", nil, row,
             "UICheckButtonTemplate")
-        check:SetSize(18, 18)
-        check:SetPoint("LEFT", row, "LEFT", 4, 0)
+        check:SetSize(22, 22)
+        check:SetPoint("LEFT", row, "LEFT", 5, 0)
         check:SetScript("OnClick", function(self)
             DB().boostee[name] = self:GetChecked() and true or false
             RefreshTiles()
         end)
 
+        local thumb = row:CreateTexture(nil, "ARTWORK")
+        thumb:SetSize(34, 24)
+        thumb:SetPoint("LEFT", check, "RIGHT", 5, 0)
+        SetDungeonArt(thumb, name)
+
         local nameLabel = CreateLabel(row, DisplayName(name),
-            "GameFontHighlightSmall")
-        nameLabel:SetPoint("LEFT", check, "RIGHT", 4, 0)
-        nameLabel:SetWidth(218)
+            "GameFontHighlight")
+        nameLabel:SetPoint("LEFT", thumb, "RIGHT", 7, 0)
+        nameLabel:SetWidth(176)
 
         local countBg = row:CreateTexture(nil, "ARTWORK")
-        countBg:SetSize(30, 16)
+        countBg:SetSize(32, 20)
         countBg:SetPoint("RIGHT", row, "RIGHT", -6, 0)
 
         local countText = CreateLabel(row, "0", "GameFontHighlightSmall")
@@ -725,20 +821,20 @@ local function BuildBoosteePage(frame)
     -- choosing requests an invite from that booster. Boosters never see
     -- boostee names before that moment.
     boosteeHeading = CreateLabel(page, "", "GameFontNormalLarge")
-    boosteeHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 352, -72)
+    boosteeHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 380, -72)
     boosteeHeading:SetTextColor(COLORS.green[1], COLORS.green[2],
         COLORS.green[3])
 
     local privacy = CreateLabel(page,
         "Boosters cannot see your name or message you. Nothing happens until you choose one, and choosing requests an invite from that booster.",
         "GameFontHighlightSmall")
-    privacy:SetPoint("TOPLEFT", page, "TOPLEFT", 352, -98)
-    privacy:SetWidth(600)
+    privacy:SetPoint("TOPLEFT", page, "TOPLEFT", 380, -98)
+    privacy:SetWidth(572)
     privacy:SetJustifyH("LEFT")
     privacy:SetTextColor(COLORS.soft[1], COLORS.soft[2], COLORS.soft[3])
 
     local cardsPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-    cardsPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 348, -132)
+    cardsPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 376, -132)
     cardsPanel:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -19, 72)
 
     boosteeEmpty = CreateLabel(cardsPanel,
@@ -754,13 +850,13 @@ local function BuildBoosteePage(frame)
     scroll:SetPoint("BOTTOMRIGHT", cardsPanel, "BOTTOMRIGHT", -30, 8)
 
     local child = CreateFrame("Frame", nil, scroll)
-    child:SetSize(560, 12 * 102)
+    child:SetSize(532, 12 * 102)
     scroll:SetScrollChild(child)
 
     for index = 1, 12 do
         local cardFrame = CreateFrame("Frame", nil, child,
             "InsetFrameTemplate")
-        cardFrame:SetSize(552, 92)
+        cardFrame:SetSize(524, 92)
         cardFrame:SetPoint("TOPLEFT", child, "TOPLEFT", 4,
             -(index - 1) * 102)
         cardFrame:Hide()
@@ -776,7 +872,7 @@ local function BuildBoosteePage(frame)
 
         local notes = CreateLabel(cardFrame, "", "GameFontHighlightSmall")
         notes:SetPoint("TOPLEFT", cardFrame, "TOPLEFT", 240, -58)
-        notes:SetWidth(190)
+        notes:SetWidth(162)
         notes:SetTextColor(COLORS.dim[1], COLORS.dim[2], COLORS.dim[3])
 
         local card = {

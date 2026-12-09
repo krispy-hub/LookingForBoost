@@ -18,7 +18,8 @@ and none of its code is carried over.
 - **Tile board**: all 29 WoW Forever dungeons visible at once (20 Classic
   plus the 9 new Forever dungeons, marked New), each tile showing how many
   boostees are in queue for it.
-- Click a tile to load it into the editor strip at the bottom, check
+- The editor strip sits above the tiles. Click a tile to load it into
+  the editor, check
   **I boost this**, and set Gold / Run, Total Mobs, Run Time (Min), and
   Notes. Entries save automatically and show on the tile.
 - **List Self / Delist / Refresh**: listing controls.
@@ -28,7 +29,8 @@ and none of its code is carried over.
 The Boostee window favors the boostee. Boosters only ever see anonymous
 queue counts, never names, and cannot message boostees through the addon.
 
-- **Dungeon List**: all 29 dungeons in compact rows. The checkbox queues
+- **Dungeon List**: all 29 dungeons in a grouped, scrollable list
+  (level bands, taller rows, dungeon art thumbnails). The checkbox queues
   you anonymously for that dungeon, the number shows how many boosters are
   available, and clicking a row browses that dungeon's boosters.
 - **Booster cards**: name, level and class, gold per run, mob count, run
@@ -49,7 +51,7 @@ nested one level too deep and WoW will not see it. Then log in or type
 
 ## Status
 
-v0.5.0: role picker, Booster tile board (all 29 dungeons visible, queue
+v0.6.0: role picker, Booster tile board (all 29 dungeons visible, queue
 count per tile, bottom editor strip), and a Boostee window built around
 boostee choice: anonymous queue checkboxes, booster cards with party size,
 and a Choose button that requests an invite. Entries, selections, and
