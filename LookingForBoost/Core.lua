@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.14.0"
+local VERSION = "0.15.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -96,6 +96,12 @@ local DUNGEON_ART = {
 local function SetDungeonArt(texture, name)
     local art = DUNGEON_ART[name]
     if not art then
+        return
+    end
+    if NEW_DUNGEONS[name] or name == "Temple of Atal'Hakkar"
+        or name == "The Stockade" then
+        texture:SetTexture("Interface\\Icons\\" .. art[2])
+        texture:SetTexCoord(0, 1, 0.28, 0.72)
         return
     end
     local ok = texture:SetTexture(
@@ -637,11 +643,11 @@ local function RefreshTiles()
         editor.boosteeLegend:SetText(#AvailableBoosters(viewedDungeon))
     end
     if editor.boosterLegendLabel then
-        editor.boosterLegendLabel:SetText("boostees waiting for " ..
+        editor.boosterLegendLabel:SetText("waiting for " ..
             selectedDungeon)
     end
     if editor.boosteeLegendLabel then
-        editor.boosteeLegendLabel:SetText("boosters listed for " ..
+        editor.boosteeLegendLabel:SetText("listed for " ..
             viewedDungeon)
     end
     if editor.listToggle then
@@ -713,6 +719,12 @@ local function AddCountLegend(page, text, x, y)
     pill:SetPoint("TOP", page, "TOP", x, y)
     pill:SetColorTexture(COLORS.pillOn[1], COLORS.pillOn[2],
         COLORS.pillOn[3], 1)
+    local pillBorder = page:CreateTexture(nil, "ARTWORK")
+    pillBorder:SetSize(52, 32)
+    pillBorder:SetPoint("CENTER", pill, "CENTER", 0, 0)
+    pillBorder:SetColorTexture(COLORS.borderOn[1], COLORS.borderOn[2],
+        COLORS.borderOn[3], 1)
+    pill:SetDrawLayer("ARTWORK", 1)
     local pillText = CreateLabel(page, "0", "GameFontNormalLarge")
     pillText:SetPoint("CENTER", pill, "CENTER", 0, 0)
     pillText:SetJustifyH("CENTER")
@@ -726,16 +738,10 @@ end
 local function BuildRolePage(frame)
     local page = CreatePage(frame, "role")
 
-    local heading = CreateLabel(page, "LookingForBoost",
-        "GameFontNormalLarge")
-    heading:SetPoint("TOP", page, "TOP", 0, -44)
-    heading:SetJustifyH("CENTER")
-    heading:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
-
     local sub = CreateLabel(page,
         "Boostees choose. Boosters get chosen. Nobody gets chased.",
         "GameFontHighlight")
-    sub:SetPoint("TOP", heading, "BOTTOM", 0, -8)
+    sub:SetPoint("TOP", page, "TOP", 0, -52)
     sub:SetJustifyH("CENTER")
     sub:SetTextColor(COLORS.soft[1], COLORS.soft[2], COLORS.soft[3])
 
@@ -945,7 +951,7 @@ local function BuildBoosterPage(frame)
     visibleText:SetJustifyH("RIGHT")
     editor.visibleText = visibleText
 
-    editor.boosterLegend, editor.boosterLegendLabel = AddCountLegend(page, "boostees waiting", -110, -62)
+    editor.boosterLegend, editor.boosterLegendLabel = AddCountLegend(page, "waiting", -190, -62)
 
     local listToggle = CreateButton(page, "Listed: Off", 170, 28)
     listToggle:SetPoint("TOPRIGHT", page, "TOPRIGHT", -188, -36)
@@ -975,10 +981,10 @@ local function BuildBoosterPage(frame)
 
     for index, name in ipairs(DUNGEONS) do
         boosterTiles[name] = CreateTile(page, name, index,
-            function(clicked)
+            function(clicked, button)
                 selectedDungeon = clicked
                 local entry = DB().booster[clicked]
-                entry.enabled = not entry.enabled
+                entry.enabled = button ~= "RightButton"
                 RefreshTiles()
             end)
     end
@@ -1004,7 +1010,7 @@ local function BuildBoosterPage(frame)
     editor.state = state
 
     local hint = CreateLabel(editorPanel,
-        "Click tiles below to select the dungeons you boost, then turn Listed on. Numbers only in the first three boxes, for example 5, 120, 8.",
+        "Left-click tiles to select, right-click to deselect, then turn Listed on. Numbers only in the first three boxes, for example 5, 120, 8.",
         "GameFontHighlightSmall")
     hint:SetPoint("BOTTOMLEFT", editorPanel, "BOTTOMLEFT", 168, 6)
     hint:SetTextColor(COLORS.dim[1], COLORS.dim[2], COLORS.dim[3])
@@ -1078,7 +1084,7 @@ local function BuildBoosteePage(frame)
 
     -- Left: every dungeon in compact rows. The checkbox queues you
     -- anonymously, clicking the row browses that dungeon's boosters.
-    editor.boosteeLegend, editor.boosteeLegendLabel = AddCountLegend(page, "boosters listed", -110, -62)
+    editor.boosteeLegend, editor.boosteeLegendLabel = AddCountLegend(page, "listed", -190, -62)
 
     local listPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
     listPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 19, -110)
@@ -1505,6 +1511,7 @@ end
 
 local function HandleSyncMessage(message, sender)
     local playerName = UnitName and UnitName("player") or ""
+    sender = string.match(sender, "^[^-]+") or sender
     if sender == playerName or sender == "" then
         return
     end
