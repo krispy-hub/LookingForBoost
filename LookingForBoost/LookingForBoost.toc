@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: LookingForBoost
+## Notes: Find and offer dungeon boosts. Open with /lfb.
+## Author: Kristyl
+## Version: 0.1.0
+
+Core.lua
