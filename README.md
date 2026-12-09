@@ -51,7 +51,7 @@ nested one level too deep and WoW will not see it. Then log in or type
 
 ## Status
 
-v0.7.0: role picker, Booster tile board (all 29 dungeons visible, queue
+v0.8.0: role picker, Booster tile board (all 29 dungeons visible, queue
 count per tile, bottom editor strip), and a Boostee window built around
 boostee choice: anonymous queue checkboxes, booster cards with party size,
 and a Choose button that requests an invite. Entries, selections, and
