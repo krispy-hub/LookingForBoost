@@ -15,7 +15,7 @@ and none of its code is carried over.
 
 ## Booster window
 
-- **Boostees In Queue**: queue counts for all 20 Classic dungeons.
+- **Boostees In Queue**: queue counts for all 29 WoW Forever dungeons (20 Classic plus the 9 new Forever dungeons, marked New).
 - **Dungeon List**: check the dungeons you boost and set Gold / Run,
   Total Mobs, Run Time (Min), and Notes for each. Entries save automatically.
 - **List Self / Delist / Refresh**: listing controls.
@@ -36,6 +36,6 @@ nested one level too deep and WoW will not see it. Then log in or type
 
 ## Status
 
-v0.2.0: role picker, Booster and Boostee windows, saved entries and
+v0.3.0: role picker, Booster and Boostee windows, saved entries and
 selections, and local list/queue state. Player-to-player sync is not built
 yet, so queue counts stay at 0 and Available Boosters stays empty.

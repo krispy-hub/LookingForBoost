@@ -2,30 +2,59 @@
 -- Booster and boostee windows for finding and offering dungeon boosts.
 
 local ADDON_NAME = ...
-local VERSION = "0.2.0"
+local VERSION = "0.3.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
+    "Hall of Thanes",
+    "Ruins of Lordaeron",
     "Wailing Caverns",
     "The Deadmines",
     "Shadowfang Keep",
     "Blackfathom Deeps",
     "The Stockade",
+    "Excavation Site",
+    "City of Dalaran",
     "Gnomeregan",
     "Razorfen Kraul",
     "Scarlet Monastery",
+    "The Drowned City",
     "Razorfen Downs",
     "Uldaman",
+    "Krol'dok Stronghold",
     "Zul'Farrak",
     "Maraudon",
     "Temple of Atal'Hakkar",
+    "Alcaz Prison",
     "Blackrock Depths",
     "Lower Blackrock Spire",
     "Dire Maul",
+    "Blackmaw Hold",
     "Scholomance",
     "Stratholme",
+    "Shaper's Terrace",
     "Upper Blackrock Spire",
 }
+
+-- The nine dungeons new to WoW Forever, marked in the windows.
+local NEW_DUNGEONS = {
+    ["Hall of Thanes"] = true,
+    ["Ruins of Lordaeron"] = true,
+    ["Excavation Site"] = true,
+    ["City of Dalaran"] = true,
+    ["The Drowned City"] = true,
+    ["Krol'dok Stronghold"] = true,
+    ["Alcaz Prison"] = true,
+    ["Blackmaw Hold"] = true,
+    ["Shaper's Terrace"] = true,
+}
+
+local function DisplayName(name)
+    if NEW_DUNGEONS[name] then
+        return name .. " |cff00ccff(New)|r"
+    end
+    return name
+end
 
 local mainFrame = nil
 local pages = {}
@@ -141,7 +170,7 @@ local function RefreshControls()
             boosteeChecks[name]:SetChecked(db.boostee[name])
         end
         if queueLabels[name] then
-            queueLabels[name]:SetText(name .. ": |cff00ff000|r")
+            queueLabels[name]:SetText(DisplayName(name) .. ": |cff00ff000|r")
         end
     end
     RefreshBoosterStatus()
@@ -150,8 +179,8 @@ end
 
 local PAGE_SIZES = {
     role = { 360, 320, "LookingForBoost" },
-    booster = { 920, 660, "Booster Window" },
-    boostee = { 920, 660, "Boostee Window" },
+    booster = { 920, 700, "Booster Window" },
+    boostee = { 920, 700, "Boostee Window" },
 }
 
 local function ShowPage(name)
@@ -197,16 +226,16 @@ local function AddExpansionDropdown(page, frameName)
     if UIDropDownMenu_Initialize then
         UIDropDownMenu_Initialize(dropdown, function()
             local info = UIDropDownMenu_CreateInfo()
-            info.text = "Classic"
+            info.text = "Forever"
             info.checked = true
             info.func = function()
-                UIDropDownMenu_SetText(dropdown, "Classic")
+                UIDropDownMenu_SetText(dropdown, "Forever")
             end
             UIDropDownMenu_AddButton(info)
         end)
     end
     if UIDropDownMenu_SetText then
-        UIDropDownMenu_SetText(dropdown, "Classic")
+        UIDropDownMenu_SetText(dropdown, "Forever")
     end
     return dropdown
 end
@@ -248,24 +277,24 @@ local function BuildBoosterPage(frame)
     local queuePanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
     queuePanel:SetPoint("TOPLEFT", page, "TOPLEFT", 20, -76)
     queuePanel:SetPoint("TOPRIGHT", page, "TOPRIGHT", -20, -76)
-    queuePanel:SetHeight(138)
+    queuePanel:SetHeight(176)
 
     for index, name in ipairs(DUNGEONS) do
-        local column = math.floor((index - 1) / 5)
-        local row = (index - 1) % 5
-        local label = CreateLabel(queuePanel, name .. ": |cff00ff000|r",
-            "GameFontHighlight")
+        local column = math.floor((index - 1) / 8)
+        local row = (index - 1) % 8
+        local label = CreateLabel(queuePanel, DisplayName(name) .. ": |cff00ff000|r",
+            "GameFontHighlightSmall")
         label:SetPoint("TOPLEFT", queuePanel, "TOPLEFT",
-            18 + column * 218, -16 - row * 24)
+            18 + column * 218, -14 - row * 20)
         queueLabels[name] = label
     end
 
     local listHeading = CreateLabel(page, "Dungeon List", "GameFontNormalLarge")
-    listHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -232)
+    listHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -268)
     listHeading:SetTextColor(0, 1, 0)
 
     local listSelf = CreateButton(page, "List Self", 140, 28)
-    listSelf:SetPoint("TOPRIGHT", page, "TOPRIGHT", -316, -226)
+    listSelf:SetPoint("TOPRIGHT", page, "TOPRIGHT", -316, -262)
     listSelf:SetScript("OnClick", function()
         if CountSelectedBoosterDungeons() == 0 then
             SetStatus("booster",
@@ -300,12 +329,12 @@ local function BuildBoosterPage(frame)
     }
     for _, header in ipairs(headers) do
         local label = CreateLabel(page, header[1], "GameFontNormalSmall")
-        label:SetPoint("TOPLEFT", page, "TOPLEFT", header[2], -266)
+        label:SetPoint("TOPLEFT", page, "TOPLEFT", header[2], -302)
         label:SetTextColor(1, 0.82, 0)
     end
 
     local listPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-    listPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 20, -288)
+    listPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 20, -324)
     listPanel:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -20, 54)
 
     local scroll = CreateFrame("ScrollFrame", nil, listPanel,
@@ -330,7 +359,7 @@ local function BuildBoosterPage(frame)
         end)
         boosterChecks[name] = check
 
-        local label = CreateLabel(child, name, "GameFontHighlight")
+        local label = CreateLabel(child, DisplayName(name), "GameFontHighlight")
         label:SetPoint("LEFT", check, "RIGHT", 6, 0)
         label:SetWidth(230)
 
@@ -368,13 +397,13 @@ local function BuildBoosteePage(frame)
     local dungeonPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
     dungeonPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 20, -76)
     dungeonPanel:SetPoint("TOPRIGHT", page, "TOPRIGHT", -20, -76)
-    dungeonPanel:SetHeight(150)
+    dungeonPanel:SetHeight(206)
 
     for index, name in ipairs(DUNGEONS) do
-        local column = math.floor((index - 1) / 5)
-        local row = (index - 1) % 5
+        local column = math.floor((index - 1) / 8)
+        local row = (index - 1) % 8
         local x = 16 + column * 218
-        local y = -14 - row * 27
+        local y = -12 - row * 24
 
         local check = CreateFrame("CheckButton", nil, dungeonPanel,
             "UICheckButtonTemplate")
@@ -386,18 +415,18 @@ local function BuildBoosteePage(frame)
         end)
         boosteeChecks[name] = check
 
-        local label = CreateLabel(dungeonPanel, name, "GameFontHighlight")
+        local label = CreateLabel(dungeonPanel, DisplayName(name), "GameFontHighlight")
         label:SetPoint("LEFT", check, "RIGHT", 4, 0)
         label:SetWidth(188)
     end
 
     local boostersHeading = CreateLabel(page, "Available Boosters",
         "GameFontNormalLarge")
-    boostersHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -244)
+    boostersHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -298)
     boostersHeading:SetTextColor(0, 1, 0)
 
     local join = CreateButton(page, "Join Queue", 140, 28)
-    join:SetPoint("TOPRIGHT", page, "TOPRIGHT", -316, -238)
+    join:SetPoint("TOPRIGHT", page, "TOPRIGHT", -316, -292)
     join:SetScript("OnClick", function()
         if CountSelectedBoosteeDungeons() == 0 then
             SetStatus("boostee",
@@ -424,7 +453,7 @@ local function BuildBoosteePage(frame)
     end)
 
     local boostersPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-    boostersPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 20, -282)
+    boostersPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 20, -336)
     boostersPanel:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -20, 54)
 
     local empty = CreateLabel(boostersPanel,
