@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.10.0"
+local VERSION = "0.11.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -98,17 +98,9 @@ local function SetDungeonArt(texture, name)
     if not art then
         return
     end
-    local candidates = {
-        "Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-" .. art[1],
-        "Interface\\EncounterJournal\\UI-EJ-BACKGROUND-" .. art[1],
-        "Interface\\Icons\\" .. art[2],
-    }
-    for _, path in ipairs(candidates) do
-        local exists = true
-        if GetFileIDFromPath then
-            local fileID = GetFileIDFromPath(path)
-            exists = fileID and fileID ~= 0
-        end
+    texture:SetTexture("Interface\\Icons\\" .. art[2])
+    texture:SetTexCoord(0, 1, 0.28, 0.72)
+end
         if exists then
             texture:SetTexture(path)
             break
@@ -525,7 +517,7 @@ local function RefreshBoosteeWindow()
             card.party:SetTextColor(COLORS.green[1], COLORS.green[2],
                 COLORS.green[3])
             if requestedBoosters[booster.name .. "|" .. viewedDungeon] then
-                card.choose:SetText("Requested")
+                card.choose:SetText("Requested...")
                 card.choose:Disable()
             else
                 card.choose:SetText("Choose")
@@ -573,7 +565,7 @@ local function RefreshTiles()
             local enabled = db.booster[name].enabled
             local bg = enabled and COLORS.tileOn or COLORS.tileOff
             tile.bg:SetColorTexture(bg[1], bg[2], bg[3], 1)
-            tile.overlay:SetColorTexture(0, 0, 0, enabled and 0.18 or 0.42)
+            tile.overlay:SetColorTexture(0, 0, 0, enabled and 0.30 or 0.55)
             tile.checkBadge:SetShown(enabled)
             if name == selectedDungeon then
                 SetTileBorder(tile, COLORS.borderSelected)
@@ -596,6 +588,12 @@ local function RefreshTiles()
             CountSelectedBoosterDungeons() .. "|r dungeons    " ..
             (db.listed and "|cff00ccffVisible to boostees|r"
                 or "Not visible yet"))
+    end
+    if editor.boosterLegend then
+        editor.boosterLegend:SetText(queueCounts[selectedDungeon] or 0)
+    end
+    if editor.boosteeLegend then
+        editor.boosteeLegend:SetText(#AvailableBoosters(viewedDungeon))
     end
     if editor.listToggle then
         editor.listToggle:SetText(db.listed and "Listed: On" or "Listed: Off")
@@ -666,13 +664,14 @@ local function AddCountLegend(page, text, x, y)
     pill:SetPoint("TOPLEFT", page, "TOPLEFT", x, y)
     pill:SetColorTexture(COLORS.pillOn[1], COLORS.pillOn[2],
         COLORS.pillOn[3], 1)
-    local pillText = CreateLabel(page, "#", "GameFontHighlight")
+    local pillText = CreateLabel(page, "0", "GameFontHighlight")
     pillText:SetPoint("CENTER", pill, "CENTER", 0, 0)
     pillText:SetJustifyH("CENTER")
     pillText:SetTextColor(COLORS.green[1], COLORS.green[2], COLORS.green[3])
     local label = CreateLabel(page, text, "GameFontHighlight")
     label:SetPoint("LEFT", pill, "RIGHT", 8, 0)
     label:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
+    return pillText
 end
 
 local function BuildRolePage(frame)
@@ -693,9 +692,9 @@ local function BuildRolePage(frame)
 
     local cards = {
         { "booster", "Booster", "Ragefire Chasm",
-          "Offer dungeon boosts.\nSee how many boostees are\nwaiting for each dungeon." },
+          "Offer boosts. Get chosen." },
         { "boostee", "Boostee", "Scarlet Monastery",
-          "Find a boost on your terms.\nCompare boosters and choose\nwho requests to invite you." },
+          "Queue up. Choose your booster." },
     }
     for index, cardInfo in ipairs(cards) do
         local key, title, artDungeon, body = cardInfo[1], cardInfo[2],
@@ -892,7 +891,7 @@ local function BuildBoosterPage(frame)
     summary:SetPoint("LEFT", heading, "RIGHT", 24, 0)
     summaryText.booster = summary
 
-    AddCountLegend(page, "green number = boostees waiting for that dungeon", 24, -72)
+    editor.boosterLegend = AddCountLegend(page, "boostees waiting", 24, -72)
 
     local listToggle = CreateButton(page, "Listed: Off", 170, 28)
     listToggle:SetPoint("TOPRIGHT", page, "TOPRIGHT", -188, -36)
@@ -914,9 +913,9 @@ local function BuildBoosterPage(frame)
     refresh:SetPoint("LEFT", listToggle, "RIGHT", 8, 0)
     refresh:SetScript("OnClick", function()
         RefreshTiles()
-        SetStatus("booster", "Checked for new boostees at " ..
+        SetStatus("booster", "Checked just now at " ..
             date("%I:%M %p") ..
-            ". Counts are current, and your listing now matches your selected dungeons.")
+            ". Counts are current. Your listing updates itself whenever you change anything.")
     end)
 
     for index, name in ipairs(DUNGEONS) do
@@ -1023,7 +1022,7 @@ local function BuildBoosteePage(frame)
 
     -- Left: every dungeon in compact rows. The checkbox queues you
     -- anonymously, clicking the row browses that dungeon's boosters.
-    AddCountLegend(page, "green number = boosters listed for that dungeon", 24, -72)
+    editor.boosteeLegend = AddCountLegend(page, "boosters listed", 24, -72)
 
     local listPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
     listPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 19, -110)
@@ -1228,8 +1227,20 @@ local function BuildBoosteePage(frame)
             end
             -- With player sync, this sends an invite request to the
             -- booster, who then sees who asked and can invite.
-            requestedBoosters[card.booster.name .. "|" .. viewedDungeon] = true
+            local requestKey = card.booster.name .. "|" .. viewedDungeon
+            requestedBoosters[requestKey] = true
             RefreshTiles()
+            if C_Timer and C_Timer.After then
+                C_Timer.After(30, function()
+                    if requestedBoosters[requestKey] then
+                        requestedBoosters[requestKey] = nil
+                        RefreshTiles()
+                        SetStatus("boostee",
+                            "No response from " .. card.booster.name ..
+                            " yet. You can choose them again or pick another booster.")
+                    end
+                end)
+            end
             if sampleMode or card.booster.isSelf then
                 local playerName = UnitName and UnitName("player") or "Boostee"
                 ShowInviteRequest(playerName, viewedDungeon, true)
@@ -1342,6 +1353,18 @@ SlashCmdList["LOOKINGFORBOOST"] = function(input)
         ShowPage("role")
     end
 end
+
+local autoRefresh = CreateFrame("Frame")
+local autoRefreshElapsed = 0
+autoRefresh:SetScript("OnUpdate", function(_, elapsed)
+    autoRefreshElapsed = autoRefreshElapsed + elapsed
+    if autoRefreshElapsed >= 20 then
+        autoRefreshElapsed = 0
+        if mainFrame and mainFrame:IsShown() then
+            RefreshTiles()
+        end
+    end
+end)
 
 local lastGroupSize = 1
 local events = CreateFrame("Frame")
