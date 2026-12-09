@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.6.0"
+local VERSION = "0.7.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -103,7 +103,50 @@ local function SetDungeonArt(texture, name)
     if not ok then
         texture:SetTexture("Interface\\Icons\\" .. art[2])
     end
-    texture:SetTexCoord(0.04, 0.96, 0.08, 0.92)
+    texture:SetTexCoord(0.14, 0.86, 0.20, 0.80)
+end
+
+-- Approximate level ranges, shown so players can judge fit at a glance.
+-- New Forever dungeon ranges are Blizzard's published ranges; Classic
+-- ranges are the commonly used group finder bands.
+local DUNGEON_LEVELS = {
+    ["Ragefire Chasm"] = "13-18",
+    ["Hall of Thanes"] = "13-18",
+    ["Ruins of Lordaeron"] = "15-20",
+    ["Wailing Caverns"] = "15-24",
+    ["The Deadmines"] = "17-26",
+    ["Shadowfang Keep"] = "20-30",
+    ["Blackfathom Deeps"] = "24-32",
+    ["The Stockade"] = "24-32",
+    ["Excavation Site"] = "24-29",
+    ["City of Dalaran"] = "28-33",
+    ["Gnomeregan"] = "29-38",
+    ["Razorfen Kraul"] = "29-38",
+    ["Scarlet Monastery"] = "30-46",
+    ["The Drowned City"] = "35-40",
+    ["Razorfen Downs"] = "37-46",
+    ["Uldaman"] = "41-51",
+    ["Krol'dok Stronghold"] = "40-45",
+    ["Zul'Farrak"] = "44-54",
+    ["Maraudon"] = "46-55",
+    ["Temple of Atal'Hakkar"] = "50-60",
+    ["Alcaz Prison"] = "48-53",
+    ["Blackrock Depths"] = "52-60",
+    ["Lower Blackrock Spire"] = "55-60",
+    ["Dire Maul"] = "54-60",
+    ["Blackmaw Hold"] = "55-60",
+    ["Scholomance"] = "58-60",
+    ["Stratholme"] = "58-60",
+    ["Shaper's Terrace"] = "58-60",
+    ["Upper Blackrock Spire"] = "58-60",
+}
+
+local function SetDungeonIcon(texture, name)
+    local art = DUNGEON_ART[name]
+    if art then
+        texture:SetTexture("Interface\\Icons\\" .. art[2])
+        texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
 end
 
 local COLORS = {
@@ -258,7 +301,7 @@ local function RefreshBoosterStatus()
             " dungeon(s). Player sync is not built yet, so other players cannot see this listing.")
     else
         SetStatus("booster",
-            "Click a dungeon tile, check I boost this, fill in your details, then click List Self.")
+            "Click a tile, press Boost This Dungeon, fill in your details, then List Self to become visible to boostees.")
     end
 end
 
@@ -293,20 +336,28 @@ local function SetTileCount(tile, count)
     end
 end
 
+local function FirstNumber(text)
+    return string.match(text or "", "%d+%.?%d*")
+end
+
 local function BoosterDetailText(name)
     local entry = DB().booster[name]
     if not entry.enabled then
-        return "Not listed", COLORS.dim
+        return "Levels " .. (DUNGEON_LEVELS[name] or "?") .. " - Not listed",
+            COLORS.dim
     end
     local parts = {}
     if entry.gold ~= "" then
-        table.insert(parts, entry.gold .. "g")
+        local gold = FirstNumber(entry.gold)
+        table.insert(parts, gold and (gold .. "g") or entry.gold)
     end
     if entry.mobs ~= "" then
-        table.insert(parts, entry.mobs .. " mobs")
+        local mobs = FirstNumber(entry.mobs)
+        table.insert(parts, (mobs or entry.mobs) .. " mobs")
     end
     if entry.time ~= "" then
-        table.insert(parts, entry.time .. " min")
+        local time = FirstNumber(entry.time)
+        table.insert(parts, (time or entry.time) .. " min")
     end
     if #parts == 0 then
         return "Listed, no details yet", COLORS.soft
@@ -319,14 +370,57 @@ local function RefreshEditor()
         return
     end
     local entry = DB().booster[selectedDungeon]
-    editor.name:SetText(DisplayName(selectedDungeon))
-    editor.check:SetChecked(entry.enabled)
+    editor.name:SetText(DisplayName(selectedDungeon) ..
+        "  |cffbbbbbbLevels " .. (DUNGEON_LEVELS[selectedDungeon] or "?") ..
+        "|r")
+    if editor.toggle then
+        editor.toggle:SetText(entry.enabled and "Stop Boosting This"
+            or "Boost This Dungeon")
+    end
     editor.gold:SetText(entry.gold)
     editor.mobs:SetText(entry.mobs)
     editor.time:SetText(entry.time)
     editor.notes:SetText(entry.notes)
 end
 
+
+local function RebuildLocalListings()
+    local db = DB()
+    for _, name in ipairs(DUNGEONS) do
+        availableBoosters[name] = {}
+        queueCounts[name] = (db.queued and db.boostee[name]) and 1 or 0
+    end
+    if sampleMode then
+        local keepSample = true
+        SetSampleBoosters(keepSample)
+    end
+    if db.listed then
+        local playerName = UnitName and UnitName("player") or "You"
+        local level = UnitLevel and UnitLevel("player") or 60
+        local class = UnitClass and UnitClass("player") or ""
+        local partySize = 1
+        if GetNumGroupMembers then
+            partySize = math.max(1, GetNumGroupMembers())
+        end
+        for _, name in ipairs(DUNGEONS) do
+            local entry = db.booster[name]
+            if entry.enabled then
+                table.insert(availableBoosters[name], 1, {
+                    name = playerName .. " (You)",
+                    level = level,
+                    class = class,
+                    gold = entry.gold ~= "" and entry.gold or "?",
+                    mobs = entry.mobs ~= "" and entry.mobs or "?",
+                    time = entry.time ~= "" and entry.time or "?",
+                    notes = entry.notes,
+                    partySize = partySize,
+                    partyMax = 5,
+                    isSelf = true,
+                })
+            end
+        end
+    end
+end
 
 local function RefreshBoosteeWindow()
     local db = DB()
@@ -363,7 +457,14 @@ local function RefreshBoosteeWindow()
                 "  |cffbbbbbbLevel " .. booster.level .. " " ..
                 booster.class .. "|r")
             local spots = booster.partyMax - booster.partySize
-            if spots > 0 then
+            if booster.isSelf then
+                card.party:SetText("Party " .. booster.partySize .. "/" ..
+                    booster.partyMax .. " - your own listing")
+                card.party:SetTextColor(COLORS.gold[1], COLORS.gold[2],
+                    COLORS.gold[3])
+                card.choose:SetText("Your Listing")
+                card.choose:Disable()
+            elseif spots > 0 then
                 card.party:SetText("Party " .. booster.partySize .. "/" ..
                     booster.partyMax .. " - " .. spots ..
                     (spots == 1 and " spot open" or " spots open"))
@@ -390,6 +491,7 @@ local function RefreshBoosteeWindow()
 end
 
 local function RefreshTiles()
+    RebuildLocalListings()
     local db = DB()
     for _, name in ipairs(DUNGEONS) do
         local tile = boosterTiles[name]
@@ -398,6 +500,7 @@ local function RefreshTiles()
             local bg = enabled and COLORS.tileOn or COLORS.tileOff
             tile.bg:SetColorTexture(bg[1], bg[2], bg[3], 1)
             tile.overlay:SetColorTexture(0, 0, 0, enabled and 0.32 or 0.62)
+            tile.checkBadge:SetShown(enabled)
             if name == selectedDungeon then
                 SetTileBorder(tile, COLORS.borderSelected)
             elseif enabled then
@@ -415,15 +518,21 @@ local function RefreshTiles()
     end
 
     if summaryText.booster then
-        summaryText.booster:SetText("Boostees in queue: |cff00ff70" ..
-            TotalQueueCount() .. "|r    You boost: |cffffd100" ..
-            CountSelectedBoosterDungeons() .. "|r    " ..
-            (db.listed and "|cff00ccffListed|r" or "Not listed"))
+        summaryText.booster:SetText("|cff00ff70" .. TotalQueueCount() ..
+            "|r boostees waiting    Boosting |cffffd100" ..
+            CountSelectedBoosterDungeons() .. "|r dungeons    " ..
+            (db.listed and "|cff00ccffVisible to boostees|r"
+                or "Not visible yet"))
     end
     if summaryText.boostee then
-        summaryText.boostee:SetText("Selected: |cffffd100" ..
-            CountSelectedBoosteeDungeons() .. "|r    " ..
-            (db.queued and "|cff00ccffIn queue|r" or "Not in queue"))
+        if db.queued then
+            summaryText.boostee:SetText("You are queued for |cffffd100" ..
+                CountSelectedBoosteeDungeons() .. "|r dungeon(s)")
+        else
+            summaryText.boostee:SetText("|cffffd100" ..
+                CountSelectedBoosteeDungeons() ..
+                "|r dungeon(s) checked, not queued yet")
+        end
     end
     RefreshBoosteeWindow()
     RefreshEditor()
@@ -502,7 +611,7 @@ local function CreateTile(page, name, index, onClick)
     local tile = CreateFrame("Button", nil, page)
     tile:SetSize(TILE_WIDTH, TILE_HEIGHT)
     tile:SetPoint("TOPLEFT", page, "TOPLEFT", x, y)
-    tile:RegisterForClicks("LeftButtonUp")
+    tile:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
     local bg = tile:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(tile)
@@ -545,11 +654,17 @@ local function CreateTile(page, name, index, onClick)
     countText:SetPoint("CENTER", countBg, "CENTER", 0, 0)
     countText:SetJustifyH("CENTER")
 
+    local checkBadge = tile:CreateTexture(nil, "OVERLAY")
+    checkBadge:SetSize(22, 22)
+    checkBadge:SetPoint("BOTTOMRIGHT", tile, "BOTTOMRIGHT", -5, 5)
+    checkBadge:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    checkBadge:Hide()
+
     local detail = CreateLabel(tile, "", "GameFontHighlightSmall")
     detail:SetPoint("BOTTOMLEFT", tile, "BOTTOMLEFT", 9, 8)
     detail:SetWidth(TILE_WIDTH - 18)
 
-    tile:SetScript("OnClick", function() onClick(name) end)
+    tile:SetScript("OnClick", function(_, button) onClick(name, button) end)
 
     return {
         button = tile,
@@ -560,6 +675,7 @@ local function CreateTile(page, name, index, onClick)
         countBg = countBg,
         countText = countText,
         detail = detail,
+        checkBadge = checkBadge,
     }
 end
 
@@ -575,7 +691,7 @@ end
 local function BuildBoosterPage(frame)
     local page = CreatePage(frame, "booster")
 
-    local heading = CreateLabel(page, "Boostees In Queue", "GameFontNormalLarge")
+    local heading = CreateLabel(page, "Booster Board", "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -40)
     heading:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
 
@@ -588,7 +704,7 @@ local function BuildBoosterPage(frame)
     listSelf:SetScript("OnClick", function()
         if CountSelectedBoosterDungeons() == 0 then
             SetStatus("booster",
-                "Check I boost this on at least one dungeon before listing yourself.")
+                "Boost at least one dungeon before listing yourself. Click a tile, then Boost This Dungeon.")
             return
         end
         DB().listed = true
@@ -611,10 +727,15 @@ local function BuildBoosterPage(frame)
     end)
 
     for index, name in ipairs(DUNGEONS) do
-        boosterTiles[name] = CreateTile(page, name, index, function(clicked)
-            selectedDungeon = clicked
-            RefreshTiles()
-        end)
+        boosterTiles[name] = CreateTile(page, name, index,
+            function(clicked, button)
+                selectedDungeon = clicked
+                if button == "RightButton" then
+                    local entry = DB().booster[clicked]
+                    entry.enabled = not entry.enabled
+                end
+                RefreshTiles()
+            end)
     end
 
     local editorPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
@@ -627,25 +748,25 @@ local function BuildBoosterPage(frame)
     editorName:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
     editor.name = editorName
 
-    local check = CreateFrame("CheckButton", nil, editorPanel,
-        "UICheckButtonTemplate")
-    check:SetSize(26, 26)
-    check:SetPoint("TOPRIGHT", editorPanel, "TOPRIGHT", -150, -8)
-    check:SetScript("OnClick", function(self)
-        DB().booster[selectedDungeon].enabled =
-            self:GetChecked() and true or false
+    local toggle = CreateButton(editorPanel, "Boost This Dungeon", 190, 30)
+    toggle:SetPoint("TOPRIGHT", editorPanel, "TOPRIGHT", -16, -10)
+    toggle:SetScript("OnClick", function()
+        local entry = DB().booster[selectedDungeon]
+        entry.enabled = not entry.enabled
         RefreshTiles()
     end)
-    editor.check = check
+    editor.toggle = toggle
 
-    local checkLabel = CreateLabel(editorPanel, "I boost this",
-        "GameFontHighlight")
-    checkLabel:SetPoint("LEFT", check, "RIGHT", 4, 0)
+    local hint = CreateLabel(editorPanel,
+        "Numbers only in the first three boxes, for example 5, 120, 8. The tile adds the units. Right-click a tile to toggle boosting it.",
+        "GameFontHighlightSmall")
+    hint:SetPoint("BOTTOMLEFT", editorPanel, "BOTTOMLEFT", 16, 6)
+    hint:SetTextColor(COLORS.dim[1], COLORS.dim[2], COLORS.dim[3])
 
     local fields = {
-        { "gold", "Gold / Run", 16, 130 },
-        { "mobs", "Total Mobs", 176, 130 },
-        { "time", "Run Time (Min)", 336, 130 },
+        { "gold", "Gold per run", 16, 130 },
+        { "mobs", "Mobs per run", 176, 130 },
+        { "time", "Minutes per run", 336, 130 },
         { "notes", "Notes", 496, 410 },
     }
     for _, field in ipairs(fields) do
@@ -726,10 +847,10 @@ local function BuildBoosteePage(frame)
     listScroll:SetScrollChild(listChild)
 
     local GROUPS = {
-        { "Levels 13 to 20", 6 },
-        { "Levels 21 to 30", 7 },
-        { "Levels 31 to 45", 6 },
-        { "Levels 46 to 60", 10 },
+        { "Starting levels 13 to 20", 6 },
+        { "Starting levels 21 to 30", 7 },
+        { "Starting levels 31 to 45", 6 },
+        { "Starting levels 46 to 60", 10 },
     }
     local groupIndex = 1
     local inGroup = 0
@@ -784,14 +905,15 @@ local function BuildBoosteePage(frame)
         end)
 
         local thumb = row:CreateTexture(nil, "ARTWORK")
-        thumb:SetSize(34, 24)
+        thumb:SetSize(24, 24)
         thumb:SetPoint("LEFT", check, "RIGHT", 5, 0)
-        SetDungeonArt(thumb, name)
+        SetDungeonIcon(thumb, name)
 
-        local nameLabel = CreateLabel(row, DisplayName(name),
+        local nameLabel = CreateLabel(row, DisplayName(name) ..
+            "  |cff999999" .. (DUNGEON_LEVELS[name] or "") .. "|r",
             "GameFontHighlight")
         nameLabel:SetPoint("LEFT", thumb, "RIGHT", 7, 0)
-        nameLabel:SetWidth(176)
+        nameLabel:SetWidth(196)
 
         local countBg = row:CreateTexture(nil, "ARTWORK")
         countBg:SetSize(32, 20)
