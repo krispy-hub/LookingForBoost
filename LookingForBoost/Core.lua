@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.19.0"
+local VERSION = "0.20.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -662,6 +662,36 @@ local function RefreshTiles()
                 "|r dungeon(s) checked, not queued yet")
         end
     end
+    local totalQueued = 0
+    for _, count in pairs(queueCounts) do
+        totalQueued = totalQueued + count
+    end
+    local partySize = 1
+    if GetNumGroupMembers then
+        partySize = math.max(1, GetNumGroupMembers())
+    end
+    local spots = math.max(0, 5 - partySize)
+    if editor.boosterStats then
+        local stats = editor.boosterStats
+        stats[1].value:SetText(totalQueued)
+        if CountSelectedBoosterDungeons() > 0 then
+            stats[2].value:SetText(queueCounts[selectedDungeon] or 0)
+            stats[2].label:SetText(selectedDungeon)
+        else
+            stats[2].value:SetText(0)
+            stats[2].label:SetText("No Dungeon Selected")
+        end
+        stats[3].value:SetText(CountSelectedBoosterDungeons())
+        stats[4].value:SetText(spots)
+    end
+    if editor.boosteeStats then
+        local stats = editor.boosteeStats
+        stats[1].value:SetText(totalQueued)
+        stats[2].value:SetText(#AvailableBoosters(viewedDungeon))
+        stats[2].label:SetText(viewedDungeon)
+        stats[3].value:SetText(CountSelectedBoosteeDungeons())
+        stats[4].value:SetText(spots)
+    end
     RefreshBoosteeWindow()
     RefreshEditor()
     RefreshBoosterStatus()
@@ -930,6 +960,27 @@ local function CreateEditBox(parent, width)
     return box
 end
 
+local function AddStatTiles(page, labels)
+    local tiles = {}
+    for index, labelText in ipairs(labels) do
+        local tile = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
+        tile:SetSize(175, 58)
+        tile:SetPoint("TOPLEFT", page, "TOPLEFT",
+            210 + (index - 1) * 183, -36)
+        local value = CreateLabel(tile, "0", "GameFontNormalLarge")
+        value:SetPoint("TOP", tile, "TOP", 0, -8)
+        value:SetJustifyH("CENTER")
+        value:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
+        local label = CreateLabel(tile, labelText, "GameFontHighlightSmall")
+        label:SetPoint("TOP", value, "BOTTOM", 0, -3)
+        label:SetWidth(165)
+        label:SetJustifyH("CENTER")
+        label:SetTextColor(COLORS.soft[1], COLORS.soft[2], COLORS.soft[3])
+        tiles[index] = { value = value, label = label }
+    end
+    return tiles
+end
+
 local function BuildBoosterPage(frame)
     local page = CreatePage(frame, "booster")
 
@@ -946,11 +997,19 @@ local function BuildBoosterPage(frame)
     summaryText.booster = summary
 
     local visibleText = CreateLabel(page, "", "GameFontHighlight")
-    visibleText:SetPoint("TOPRIGHT", page, "TOPRIGHT", -28, -52)
+    visibleText:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -66)
+    visibleText:SetJustifyH("LEFT")
     visibleText:SetJustifyH("RIGHT")
     editor.visibleText = visibleText
 
     editor.boosterLegend, editor.boosterLegendLabel = AddCountLegend(page, "waiting", -190, -62)
+    editor.boosterLegend:Hide()
+    editor.boosterLegendLabel:Hide()
+    summary:Hide()
+    editor.boosterStats = AddStatTiles(page, {
+        "Boostees Queued Total", "No Dungeon Selected",
+        "Dungeons Boosting", "Remaining Spots Available",
+    })
 
     local listToggle = CreateButton(page, "Listed: Off", 170, 28)
     listToggle:SetPoint("TOPRIGHT", page, "TOPRIGHT", -188, -36)
@@ -1203,6 +1262,13 @@ local function BuildBoosteePage(frame)
     -- Left: every dungeon in compact rows. The checkbox queues you
     -- anonymously, clicking the row browses that dungeon's boosters.
     editor.boosteeLegend, editor.boosteeLegendLabel = AddCountLegend(page, "listed", -190, -62)
+    editor.boosteeLegend:Hide()
+    editor.boosteeLegendLabel:Hide()
+    summary:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -66)
+    editor.boosteeStats = AddStatTiles(page, {
+        "Boostees Queued Total", "No Dungeon Selected",
+        "Dungeons Queued", "Remaining Spots Available",
+    })
 
     local listPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
     listPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 19, -110)
