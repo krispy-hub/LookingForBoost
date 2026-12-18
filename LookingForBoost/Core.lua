@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.16.3"
+local VERSION = "0.17.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -964,57 +964,156 @@ local function BuildBoosterPage(frame)
             ". Counts are current. Your listing updates itself whenever you change anything.")
     end)
 
+    -- Option F layout: photo rows grouped by level on the left,
+    -- editor panel pinned on the right.
+    local listPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
+    listPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 19, -110)
+    listPanel:SetSize(560, 624)
+
+    local listScroll = CreateFrame("ScrollFrame", nil, listPanel,
+        "UIPanelScrollFrameTemplate")
+    listScroll:SetPoint("TOPLEFT", listPanel, "TOPLEFT", 8, -8)
+    listScroll:SetPoint("BOTTOMRIGHT", listPanel, "BOTTOMRIGHT", -30, 8)
+
+    local listChild = CreateFrame("Frame", nil, listScroll)
+    listChild:SetSize(522, 1500)
+    listScroll:SetScrollChild(listChild)
+
+    local GROUPS = {
+        { "Starting levels 13 to 20", 6 },
+        { "Starting levels 21 to 30", 7 },
+        { "Starting levels 31 to 45", 6 },
+        { "Starting levels 46 to 60", 10 },
+    }
+    local groupIndex = 1
+    local inGroup = 0
+    local rowY = -4
+
     for index, name in ipairs(DUNGEONS) do
-        boosterTiles[name] = CreateTile(page, name, index,
-            function(clicked, button)
-                selectedDungeon = clicked
-                local entry = DB().booster[clicked]
-                entry.enabled = button ~= "RightButton"
-                RefreshTiles()
-            end)
+        if inGroup == 0 then
+            local header = CreateLabel(listChild, GROUPS[groupIndex][1],
+                "GameFontNormal")
+            header:SetPoint("TOPLEFT", listChild, "TOPLEFT", 6, rowY - 4)
+            header:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
+            rowY = rowY - 28
+        end
+        inGroup = inGroup + 1
+        if inGroup >= GROUPS[groupIndex][2] then
+            inGroup = 0
+            groupIndex = groupIndex + 1
+        end
+
+        local row = CreateFrame("Button", nil, listChild)
+        row:SetSize(516, 44)
+        row:SetPoint("TOPLEFT", listChild, "TOPLEFT", 4, rowY)
+        rowY = rowY - 49
+        row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+
+        local bg = row:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints(row)
+
+        local art = row:CreateTexture(nil, "ARTWORK")
+        art:SetSize(150, 42)
+        art:SetPoint("LEFT", row, "LEFT", 1, 0)
+        SetDungeonArt(art, name)
+
+        local overlay = row:CreateTexture(nil, "BORDER")
+        overlay:SetAllPoints(row)
+        overlay:SetColorTexture(0, 0, 0, 0.2)
+
+        local borders = {}
+        local edges = {
+            { "TOPLEFT", "TOPRIGHT", 0, 1 },
+            { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 1 },
+            { "TOPLEFT", "BOTTOMLEFT", 1, 0 },
+            { "TOPRIGHT", "BOTTOMRIGHT", 1, 0 },
+        }
+        for _, edge in ipairs(edges) do
+            local tex = row:CreateTexture(nil, "BORDER")
+            tex:SetPoint(edge[1], row, edge[1], 0, 0)
+            tex:SetPoint(edge[2], row, edge[2], 0, 0)
+            if edge[3] > 0 then tex:SetWidth(edge[3]) end
+            if edge[4] > 0 then tex:SetHeight(edge[4]) end
+            table.insert(borders, tex)
+        end
+
+        local nameLabel = CreateLabel(row, DisplayName(name),
+            "GameFontHighlight")
+        nameLabel:SetPoint("TOPLEFT", row, "TOPLEFT", 162, -7)
+        nameLabel:SetWidth(270)
+        nameLabel:SetJustifyH("LEFT")
+
+        local detail = CreateLabel(row, "", "GameFontHighlightSmall")
+        detail:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 162, 7)
+        detail:SetWidth(300)
+
+        local countBg = row:CreateTexture(nil, "ARTWORK")
+        countBg:SetSize(36, 22)
+        countBg:SetPoint("RIGHT", row, "RIGHT", -34, 0)
+
+        local countText = CreateLabel(row, "0", "GameFontHighlight")
+        countText:SetPoint("CENTER", countBg, "CENTER", 0, 0)
+        countText:SetJustifyH("CENTER")
+
+        local checkBadge = row:CreateTexture(nil, "OVERLAY")
+        checkBadge:SetSize(22, 22)
+        checkBadge:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+        checkBadge:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+        checkBadge:Hide()
+
+        row:SetScript("OnClick", function(_, button)
+            selectedDungeon = name
+            DB().booster[name].enabled = button ~= "RightButton"
+            RefreshTiles()
+        end)
+
+        boosterTiles[name] = {
+            button = row,
+            bg = bg,
+            overlay = overlay,
+            borders = borders,
+            name = nameLabel,
+            countBg = countBg,
+            countText = countText,
+            detail = detail,
+            checkBadge = checkBadge,
+        }
     end
 
     local editorPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-    editorPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 19, -110)
-    editorPanel:SetPoint("TOPRIGHT", page, "TOPRIGHT", -19, -110)
-    editorPanel:SetHeight(112)
+    editorPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 595, -110)
+    editorPanel:SetSize(366, 624)
 
     local editorArt = editorPanel:CreateTexture(nil, "ARTWORK")
-    editorArt:SetSize(148, 104)
-    editorArt:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 4, -4)
+    editorArt:SetSize(350, 150)
+    editorArt:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 8, -8)
     editor.art = editorArt
 
     local editorName = CreateLabel(editorPanel, "", "GameFontNormalLarge")
-    editorName:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 168, -12)
+    editorName:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, -170)
+    editorName:SetWidth(334)
     editorName:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
     editor.name = editorName
 
     local state = CreateLabel(editorPanel, "", "GameFontHighlight")
-    state:SetPoint("TOPRIGHT", editorPanel, "TOPRIGHT", -16, -14)
-    state:SetJustifyH("RIGHT")
+    state:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, -196)
     editor.state = state
 
-    local hint = CreateLabel(editorPanel,
-        "Left-click tiles to select, right-click to deselect, then turn Listed on. Numbers only in the first three boxes, for example 5, 120, 8.",
-        "GameFontHighlightSmall")
-    hint:SetPoint("BOTTOMLEFT", editorPanel, "BOTTOMLEFT", 168, 6)
-    hint:SetTextColor(COLORS.dim[1], COLORS.dim[2], COLORS.dim[3])
-
     local fields = {
-        { "gold", "Gold per run", 168, 120 },
-        { "mobs", "Mobs per run", 304, 120 },
-        { "time", "Minutes per run", 440, 120 },
-        { "notes", "Notes", 576, 330 },
+        { "gold", "Gold per run", -232 },
+        { "mobs", "Mobs per run", -296 },
+        { "time", "Minutes per run", -360 },
+        { "notes", "Notes", -424 },
     }
     for _, field in ipairs(fields) do
-        local key, labelText, x, width = field[1], field[2], field[3], field[4]
+        local key, labelText, y = field[1], field[2], field[3]
         local label = CreateLabel(editorPanel, labelText,
             "GameFontNormalSmall")
-        label:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", x, -48)
+        label:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, y)
         label:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
 
-        local box = CreateEditBox(editorPanel, width)
-        box.container:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", x, -68)
+        local box = CreateEditBox(editorPanel, 334)
+        box.container:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, y - 18)
         box:SetScript("OnTextChanged", function(self)
             DB().booster[selectedDungeon][key] = self:GetText()
             local tile = boosterTiles[selectedDungeon]
@@ -1026,6 +1125,13 @@ local function BuildBoosterPage(frame)
         end)
         editor[key] = box
     end
+
+    local hint = CreateLabel(editorPanel,
+        "Left-click a row to select it, right-click to deselect. Numbers only in the first three boxes, for example 5, 120, 8. Changes publish automatically while Listed is on.",
+        "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, -500)
+    hint:SetWidth(334)
+    hint:SetTextColor(COLORS.dim[1], COLORS.dim[2], COLORS.dim[3])
 
     AddStatusAndBack(page, "booster")
 end
