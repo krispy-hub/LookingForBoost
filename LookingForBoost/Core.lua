@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.20.0"
+local VERSION = "0.20.1"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -629,7 +629,7 @@ local function RefreshTiles()
             CountSelectedBoosterDungeons() .. "|r dungeons")
         if editor.visibleText then
             editor.visibleText:SetText(db.listed and
-                "|cff00ccffVisible to boostees|r" or "Hit Boost on a dungeon to go visible")
+                "|cff00ccffVisible To Boostees|r" or "Not Visible Yet")
         end
     end
     if editor.boosterLegend then
@@ -1002,9 +1002,6 @@ local function BuildBoosterPage(frame)
     visibleText:SetJustifyH("RIGHT")
     editor.visibleText = visibleText
 
-    editor.boosterLegend, editor.boosterLegendLabel = AddCountLegend(page, "waiting", -190, -62)
-    editor.boosterLegend:Hide()
-    editor.boosterLegendLabel:Hide()
     summary:Hide()
     editor.boosterStats = AddStatTiles(page, {
         "Boostees Queued Total", "No Dungeon Selected",
@@ -1261,9 +1258,6 @@ local function BuildBoosteePage(frame)
 
     -- Left: every dungeon in compact rows. The checkbox queues you
     -- anonymously, clicking the row browses that dungeon's boosters.
-    editor.boosteeLegend, editor.boosteeLegendLabel = AddCountLegend(page, "listed", -190, -62)
-    editor.boosteeLegend:Hide()
-    editor.boosteeLegendLabel:Hide()
     summary:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -66)
     editor.boosteeStats = AddStatTiles(page, {
         "Boostees Queued Total", "No Dungeon Selected",
