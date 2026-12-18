@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.24.0"
+local VERSION = "0.25.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -692,9 +692,9 @@ local function RefreshTiles()
 end
 
 local PAGE_SIZES = {
-    role = { 560, 420, "LookingForBoost" },
+    role = { 760, 560, "LookingForBoost" },
     booster = { 980, 802, "Booster Window" },
-    boostee = { 980, 740, "Boostee Window" },
+    boostee = { 980, 802, "Boostee Window" },
 }
 
 local function ShowPage(name)
@@ -982,6 +982,10 @@ local function BuildBoosterPage(frame)
     headerPanel:SetPoint("TOPRIGHT", page, "TOPRIGHT", -14, -30)
     headerPanel:SetHeight(70)
     local heading = CreateLabel(page, "Booster Board", "GameFontNormalLarge")
+    heading:SetFont("Fonts\\FRIZQT__.TTF", 30, "OUTLINE")
+    local tagline = CreateLabel(page, "Find a group - Book a boost - Get carried", "GameFontHighlight")
+    tagline:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -86)
+    tagline:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
     heading:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -40)
     heading:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
 
@@ -1228,6 +1232,10 @@ local function BuildBoosteePage(frame)
     headerPanel:SetPoint("TOPRIGHT", page, "TOPRIGHT", -14, -30)
     headerPanel:SetHeight(70)
     local heading = CreateLabel(page, "Dungeon List", "GameFontNormalLarge")
+    heading:SetFont("Fonts\\FRIZQT__.TTF", 30, "OUTLINE")
+    local tagline = CreateLabel(page, "Find a booster - Queue for a dungeon - Get carried", "GameFontHighlight")
+    tagline:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -86)
+    tagline:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
     heading:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -40)
     heading:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
 
