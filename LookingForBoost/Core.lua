@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.16.2"
+local VERSION = "0.16.3"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -143,14 +143,6 @@ local DUNGEON_LEVELS = {
     ["Shaper's Terrace"] = "58-60",
     ["Upper Blackrock Spire"] = "58-60",
 }
-
-local function SetDungeonIcon(texture, name)
-    local art = DUNGEON_ART[name]
-    if art then
-        texture:SetTexture("Interface\\Icons\\" .. art[2])
-        texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    end
-end
 
 local COLORS = {
     tileOn = { 0.16, 0.12, 0.08, 1 },
@@ -1151,15 +1143,15 @@ local function BuildBoosteePage(frame)
         end)
 
         local thumb = row:CreateTexture(nil, "ARTWORK")
-        thumb:SetSize(24, 24)
+        thumb:SetSize(46, 26)
         thumb:SetPoint("LEFT", check, "RIGHT", 5, 0)
-        SetDungeonIcon(thumb, name)
+        SetDungeonArt(thumb, name)
 
         local nameLabel = CreateLabel(row, DisplayName(name) ..
             "  |cff999999" .. (DUNGEON_LEVELS[name] or "") .. "|r",
             "GameFontHighlight")
         nameLabel:SetPoint("LEFT", thumb, "RIGHT", 7, 0)
-        nameLabel:SetWidth(196)
+        nameLabel:SetWidth(176)
 
         local countBg = row:CreateTexture(nil, "ARTWORK")
         countBg:SetSize(32, 20)
