@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.20.2"
+local VERSION = "0.21.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -355,10 +355,6 @@ local function BoosterDetailText(name)
         local gold = FirstNumber(entry.gold)
         table.insert(parts, gold and (gold .. "g") or entry.gold)
     end
-    if entry.mobs ~= "" then
-        local mobs = FirstNumber(entry.mobs)
-        table.insert(parts, (mobs or entry.mobs) .. " mobs")
-    end
     if entry.time ~= "" then
         local time = FirstNumber(entry.time)
         table.insert(parts, (time or entry.time) .. " min")
@@ -386,7 +382,6 @@ local function RefreshEditor()
             "|cff999999Not selected - click its tile to select it|r")
     end
     editor.gold:SetText(entry.gold)
-    editor.mobs:SetText(entry.mobs)
     editor.time:SetText(entry.time)
     editor.notes:SetText(entry.notes)
 end
@@ -550,21 +545,11 @@ local function RefreshBoosteeWindow()
                 table.insert(parts,
                     "|cffffd100" .. booster.gold .. "g|r per run")
             end
-            if booster.mobs and booster.mobs ~= "" then
-                table.insert(parts, booster.mobs .. " mobs")
-            end
             if booster.time and booster.time ~= "" then
                 table.insert(parts, booster.time .. " min")
             end
-            if booster.notes and booster.notes ~= "" then
-                local notes = booster.notes
-                if string.len(notes) > 60 then
-                    notes = string.sub(notes, 1, 60) .. "..."
-                end
-                table.insert(parts, notes)
-            end
             card.details:SetText(table.concat(parts, "    "))
-            card.notes:SetText("")
+            card.notes:SetText(booster.notes or "")
             local also = {}
             for _, dungeonName in ipairs(booster.dungeons or {}) do
                 if dungeonName ~= viewedDungeon then
@@ -1183,20 +1168,32 @@ local function BuildBoosterPage(frame)
     editor.state = state
 
     local fields = {
-        { "gold", "Gold per run", -232 },
-        { "mobs", "Mobs per run", -296 },
-        { "time", "Minutes per run", -360 },
-        { "notes", "Notes", -424 },
+        { "gold", "Gold Per Run", 16, -232, 160, "g" },
+        { "time", "Run Time", 190, -232, 160, "min" },
+        { "notes", "Notes", 16, -310, 334, nil },
     }
     for _, field in ipairs(fields) do
-        local key, labelText, y = field[1], field[2], field[3]
+        local key, labelText, x, y, width, suffix =
+            field[1], field[2], field[3], field[4], field[5], field[6]
         local label = CreateLabel(editorPanel, labelText,
             "GameFontNormalSmall")
-        label:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, y)
+        label:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", x, y)
         label:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
 
-        local box = CreateEditBox(editorPanel, 334)
-        box.container:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, y - 18)
+        local box = CreateEditBox(editorPanel, width)
+        box.container:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", x, y - 18)
+        if key == "notes" then
+            box.container:SetHeight(110)
+            box:SetMultiLine(true)
+            box:SetMaxLetters(160)
+        end
+        if suffix then
+            local suffixLabel = CreateLabel(box.container, suffix,
+                "GameFontHighlightSmall")
+            suffixLabel:SetPoint("RIGHT", box.container, "RIGHT", -8, 0)
+            suffixLabel:SetTextColor(COLORS.gold[1], COLORS.gold[2],
+                COLORS.gold[3])
+        end
         box:SetScript("OnTextChanged", function(self)
             DB().booster[selectedDungeon][key] = self:GetText()
             local tile = boosterTiles[selectedDungeon]
@@ -1210,9 +1207,9 @@ local function BuildBoosterPage(frame)
     end
 
     local hint = CreateLabel(editorPanel,
-        "Click a row to edit it. Hit Boost on each dungeon you want to offer, then Go Visible so boostees can see you. Numbers only in the first three boxes, for example 5, 120, 8.",
+        "Click a row to edit it. Hit Boost on each dungeon you want to offer and you are visible automatically. Numbers only in Gold and Run Time.",
         "GameFontHighlightSmall")
-    hint:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, -500)
+    hint:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, -460)
     hint:SetWidth(334)
     hint:SetTextColor(COLORS.dim[1], COLORS.dim[2], COLORS.dim[3])
 
@@ -1430,9 +1427,9 @@ local function BuildBoosteePage(frame)
     for index = 1, 12 do
         local cardFrame = CreateFrame("Frame", nil, child,
             "InsetFrameTemplate")
-        cardFrame:SetSize(524, 104)
+        cardFrame:SetSize(524, 126)
         cardFrame:SetPoint("TOPLEFT", child, "TOPLEFT", 4,
-            -(index - 1) * 114)
+            -(index - 1) * 136)
         cardFrame:Hide()
 
         local cardName = CreateLabel(cardFrame, "", "GameFontNormal")
@@ -1452,7 +1449,7 @@ local function BuildBoosteePage(frame)
 
         local activity = CreateLabel(cardFrame, "",
             "GameFontHighlightSmall")
-        activity:SetPoint("TOPLEFT", cardFrame, "TOPLEFT", 14, -80)
+        activity:SetPoint("TOPLEFT", cardFrame, "TOPLEFT", 14, -104)
         activity:SetWidth(496)
         activity:SetTextColor(COLORS.soft[1], COLORS.soft[2], COLORS.soft[3])
 
