@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.15.0"
+local VERSION = "0.16.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -58,62 +58,49 @@ local function DisplayName(name)
     return name
 end
 
--- Dungeon art: Encounter Journal button art where the client has it,
--- with a thematic icon as fallback. SetTexture reports success, so a
--- missing texture falls through instead of showing a green box.
+-- Dungeon art: each dungeon's own loading-screen photo by client
+-- file ID, the same method as the GuildManager raid tiles. Five new
+-- dungeons have no readable loading screen yet, so they use the
+-- Forever continent art for their continent until theirs turns up.
 local DUNGEON_ART = {
-    ["Ragefire Chasm"] = { "RagefireChasm", "Spell_Fire_FlameBolt" },
-    ["Hall of Thanes"] = { "HallofThanes", "INV_Helmet_03" },
-    ["Ruins of Lordaeron"] = { "RuinsOfLordaeron", "Spell_Shadow_DeathCoil" },
-    ["Wailing Caverns"] = { "WailingCaverns", "Spell_Nature_StrangleVines" },
-    ["The Deadmines"] = { "Deadmines", "INV_Misc_Pick_01" },
-    ["Shadowfang Keep"] = { "ShadowfangKeep", "Ability_Hunter_Pet_Wolf" },
-    ["Blackfathom Deeps"] = { "BlackfathomDeeps", "Spell_Frost_SummonWaterElemental" },
-    ["The Stockade"] = { "Stockade", "INV_Misc_Key_03" },
-    ["Excavation Site"] = { "ExcavationSite", "INV_Misc_Pick_01" },
-    ["City of Dalaran"] = { "CityofDalaran", "Spell_Arcane_PortalOrgrimmar" },
-    ["Gnomeregan"] = { "Gnomeregan", "INV_Gizmo_02" },
-    ["Razorfen Kraul"] = { "RazorfenKraul", "Ability_Hunter_Pet_Boar" },
-    ["Scarlet Monastery"] = { "ScarletMonastery", "Spell_Holy_SealOfMight" },
-    ["The Drowned City"] = { "DrownedCity", "Spell_Frost_SummonWaterElemental" },
-    ["Razorfen Downs"] = { "RazorfenDowns", "Ability_Hunter_Pet_Boar" },
-    ["Uldaman"] = { "Uldaman", "INV_Misc_Gem_Topaz_01" },
-    ["Krol'dok Stronghold"] = { "KroldokStronghold", "Ability_Hunter_Pet_Gorilla" },
-    ["Zul'Farrak"] = { "ZulFarrak", "Spell_Shadow_LifeDrain" },
-    ["Maraudon"] = { "Maraudon", "Spell_Nature_Earthquake" },
-    ["Temple of Atal'Hakkar"] = { "TempleofAtalHakkar", "Spell_Shadow_LifeDrain" },
-    ["Alcaz Prison"] = { "AlcazPrison", "INV_Misc_Key_03" },
-    ["Blackrock Depths"] = { "BlackrockDepths", "Spell_Fire_Volcano" },
-    ["Lower Blackrock Spire"] = { "BlackrockSpire", "INV_Misc_Head_Orc_01" },
-    ["Dire Maul"] = { "DireMaul", "Spell_Nature_StrangleVines" },
-    ["Blackmaw Hold"] = { "BlackmawHold", "Ability_Hunter_Pet_Bear" },
-    ["Scholomance"] = { "Scholomance", "Spell_Shadow_AnimateDead" },
-    ["Stratholme"] = { "Stratholme", "Spell_Shadow_DeathAndDecay" },
-    ["Shaper's Terrace"] = { "ShapersTerrace", "INV_Misc_Gem_Diamond_01" },
-    ["Upper Blackrock Spire"] = { "BlackrockSpire", "INV_Misc_Head_Dragon_Black" },
+    ["Ragefire Chasm"] = 131862,
+    ["Hall of Thanes"] = 7963781,
+    ["Ruins of Lordaeron"] = 7963782,
+    ["Wailing Caverns"] = 131882,
+    ["The Deadmines"] = 131833,
+    ["Shadowfang Keep"] = 131869,
+    ["Blackfathom Deeps"] = 131823,
+    ["The Stockade"] = 131870,
+    ["Excavation Site"] = 7963777,
+    ["City of Dalaran"] = 7963775,
+    ["Gnomeregan"] = 131841,
+    ["Razorfen Kraul"] = 131865,
+    ["Scarlet Monastery"] = 131852,
+    ["The Drowned City"] = 7963776,
+    ["Razorfen Downs"] = 131864,
+    ["Uldaman"] = 131876,
+    ["Krol'dok Stronghold"] = 7963776,
+    ["Zul'Farrak"] = 131885,
+    ["Maraudon"] = 131850,
+    ["Temple of Atal'Hakkar"] = 131872,
+    ["Alcaz Prison"] = 7963779,
+    ["Blackrock Depths"] = 131824,
+    ["Lower Blackrock Spire"] = 131825,
+    ["Dire Maul"] = 131835,
+    ["Blackmaw Hold"] = 7963779,
+    ["Scholomance"] = 131868,
+    ["Stratholme"] = 131871,
+    ["Shaper's Terrace"] = 7963779,
+    ["Upper Blackrock Spire"] = 131825,
 }
 
 local function SetDungeonArt(texture, name)
-    local art = DUNGEON_ART[name]
-    if not art then
+    local fileID = DUNGEON_ART[name]
+    if not fileID then
         return
     end
-    if NEW_DUNGEONS[name] or name == "Temple of Atal'Hakkar"
-        or name == "The Stockade" then
-        texture:SetTexture("Interface\\Icons\\" .. art[2])
-        texture:SetTexCoord(0, 1, 0.28, 0.72)
-        return
-    end
-    local ok = texture:SetTexture(
-        "Interface\\EncounterJournal\\UI-EJ-BACKGROUND-" .. art[1])
-    if not ok then
-        ok = texture:SetTexture(
-            "Interface\\LFGFrame\\UI-LFG-BACKGROUND-" .. art[1])
-    end
-    if not ok then
-        texture:SetTexture("Interface\\Icons\\" .. art[2])
-    end
-    texture:SetTexCoord(0.05, 0.95, 0.10, 0.90)
+    texture:SetTexture(fileID)
+    texture:SetTexCoord(0, 1, 0.36, 0.64)
 end
 
 -- Approximate level ranges, shown so players can judge fit at a glance.
