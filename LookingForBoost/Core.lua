@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.26.0"
+local VERSION = "0.27.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -759,7 +759,7 @@ local function BuildRolePage(frame)
     local sub = CreateLabel(page,
         "Boostees choose. Boosters get chosen. Nobody gets chased.",
         "GameFontHighlight")
-    sub:SetPoint("TOP", page, "TOP", 0, -52)
+    sub:SetPoint("TOP", page, "TOP", 0, -64)
     sub:SetJustifyH("CENTER")
     sub:SetTextColor(COLORS.soft[1], COLORS.soft[2], COLORS.soft[3])
 
@@ -773,9 +773,9 @@ local function BuildRolePage(frame)
         local key, title, artDungeon, body = cardInfo[1], cardInfo[2],
             cardInfo[3], cardInfo[4]
         local card = CreateFrame("Button", nil, page)
-        card:SetSize(236, 250)
+        card:SetSize(340, 400)
         card:SetPoint("TOPLEFT", page, "TOPLEFT",
-            28 + (index - 1) * 252, -104)
+            28 + (index - 1) * 364, -104)
         card:RegisterForClicks("LeftButtonUp")
 
         local bg = card:CreateTexture(nil, "BACKGROUND")
@@ -786,7 +786,7 @@ local function BuildRolePage(frame)
         local art = card:CreateTexture(nil, "ARTWORK")
         art:SetPoint("TOPLEFT", card, "TOPLEFT", 2, -2)
         art:SetPoint("TOPRIGHT", card, "TOPRIGHT", -2, -2)
-        art:SetHeight(150)
+        art:SetHeight(210)
         SetDungeonArt(art, artDungeon)
 
         local overlay = card:CreateTexture(nil, "BORDER")
@@ -812,7 +812,8 @@ local function BuildRolePage(frame)
         end
 
         local titleLabel = CreateLabel(card, title, "GameFontNormalLarge")
-        titleLabel:SetPoint("TOP", card, "TOP", 0, -164)
+        titleLabel:SetPoint("TOP", card, "TOP", 0, -226)
+        titleLabel:SetFont("Fonts\\FRIZQT__.TTF", 24, "OUTLINE")
         titleLabel:SetJustifyH("CENTER")
         titleLabel:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
 
@@ -821,6 +822,10 @@ local function BuildRolePage(frame)
         bodyLabel:SetJustifyH("CENTER")
         bodyLabel:SetTextColor(COLORS.soft[1], COLORS.soft[2], COLORS.soft[3])
 
+        local continueBtn = CreateButton(card,
+            "Continue as " .. title, 260, 36)
+        continueBtn:SetPoint("BOTTOM", card, "BOTTOM", 0, 18)
+        continueBtn:SetScript("OnClick", function() ShowPage(key) end)
         card:SetScript("OnClick", function() ShowPage(key) end)
         card:SetScript("OnEnter", function()
             for _, tex in ipairs(borders) do
