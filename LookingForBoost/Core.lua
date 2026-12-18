@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.22.0"
+local VERSION = "0.22.1"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -1234,6 +1234,8 @@ local function BuildBoosteePage(frame)
     local summary = CreateLabel(page, "", "GameFontHighlight")
     summary:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -68)
     summaryText.boostee = summary
+    summary:SetWidth(185)
+    summary:SetJustifyH("LEFT")
 
     local queueToggle = CreateButton(page, "Leave Queue", 170, 28)
     queueToggle:SetPoint("TOPRIGHT", page, "TOPRIGHT", -188, -36)
@@ -1399,14 +1401,14 @@ local function BuildBoosteePage(frame)
     boosteeBanner:SetSize(525, 92)
     boosteeBanner:SetPoint("TOPLEFT", page, "TOPLEFT", 436, -110)
     local bannerShade = page:CreateTexture(nil, "BORDER")
-    bannerShade:SetSize(525, 40)
+    bannerShade:SetSize(525, 46)
     bannerShade:SetPoint("TOPLEFT", page, "TOPLEFT", 436, -162)
-    bannerShade:SetColorTexture(0, 0, 0, 0.55)
+    bannerShade:SetColorTexture(0, 0, 0, 0.78)
 
     boosteeHeading = CreateLabel(page, "", "GameFontNormalLarge")
     boosteeHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 448, -176)
-    boosteeHeading:SetTextColor(COLORS.green[1], COLORS.green[2],
-        COLORS.green[3])
+    boosteeHeading:SetTextColor(COLORS.gold[1], COLORS.gold[2],
+        COLORS.gold[3])
 
     local privacy = CreateLabel(page,
         "Boosters cannot see your name or message you. Nothing happens until you choose one, and choosing requests an invite from that booster.",
@@ -1439,7 +1441,7 @@ local function BuildBoosteePage(frame)
     for index = 1, 12 do
         local cardFrame = CreateFrame("Frame", nil, child,
             "InsetFrameTemplate")
-        cardFrame:SetSize(524, 126)
+        cardFrame:SetSize(498, 126)
         cardFrame:SetPoint("TOPLEFT", child, "TOPLEFT", 4,
             -(index - 1) * 136)
         cardFrame:Hide()
@@ -1452,17 +1454,17 @@ local function BuildBoosteePage(frame)
 
         local details = CreateLabel(cardFrame, "", "GameFontHighlight")
         details:SetPoint("TOPLEFT", cardFrame, "TOPLEFT", 14, -58)
-        details:SetWidth(496)
+        details:SetWidth(470)
         details:SetJustifyH("LEFT")
 
         local notes = CreateLabel(cardFrame, "", "GameFontHighlight")
         notes:SetPoint("TOPLEFT", cardFrame, "TOPLEFT", 14, -80)
-        notes:SetWidth(496)
+        notes:SetWidth(470)
 
         local activity = CreateLabel(cardFrame, "",
             "GameFontHighlightSmall")
         activity:SetPoint("TOPLEFT", cardFrame, "TOPLEFT", 14, -104)
-        activity:SetWidth(496)
+        activity:SetWidth(470)
         activity:SetTextColor(COLORS.soft[1], COLORS.soft[2], COLORS.soft[3])
 
         local card = {
