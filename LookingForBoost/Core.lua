@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.18.0"
+local VERSION = "0.19.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -302,10 +302,10 @@ local function RefreshBoosterStatus()
     if DB().listed then
         SetStatus("booster", "You are listed as a booster for " ..
             CountSelectedBoosterDungeons() ..
-            " dungeon(s). Player sync is not built yet, so other players cannot see this listing.")
+            " dungeon(s). Boostees can see you for these dungeons.")
     else
         SetStatus("booster",
-            "Click the dungeon tiles you boost, fill in your details, then turn Listed on to become visible to boostees.")
+            "Hit Boost on the dungeons you offer and fill in your details. You are visible to boostees automatically.")
     end
 end
 
@@ -313,10 +313,10 @@ local function RefreshBoosteeStatus()
     if DB().queued then
         SetStatus("boostee", "You are in queue for " ..
             CountSelectedBoosteeDungeons() ..
-            " dungeon(s). Player sync is not built yet, so boosters cannot see this queue yet.")
+            " dungeon(s). Boosters see only an anonymous count.")
     else
         SetStatus("boostee",
-            "Check dungeons to queue anonymously, click a dungeon to browse its boosters, and choose who to request an invite from.")
+            "Hit Queue on dungeons to join anonymously, click a dungeon to browse its boosters, and choose who to request an invite from.")
     end
 end
 
@@ -558,8 +558,8 @@ local function RefreshBoosteeWindow()
             end
             if booster.notes and booster.notes ~= "" then
                 local notes = booster.notes
-                if string.len(notes) > 42 then
-                    notes = string.sub(notes, 1, 42) .. "..."
+                if string.len(notes) > 60 then
+                    notes = string.sub(notes, 1, 60) .. "..."
                 end
                 table.insert(parts, notes)
             end
@@ -594,6 +594,7 @@ local function RefreshBoosteeWindow()
 end
 
 local function RefreshTiles()
+    DB().listed = CountSelectedBoosterDungeons() > 0
     RebuildLocalListings()
     local db = DB()
     for _, name in ipairs(DUNGEONS) do
@@ -628,7 +629,7 @@ local function RefreshTiles()
             CountSelectedBoosterDungeons() .. "|r dungeons")
         if editor.visibleText then
             editor.visibleText:SetText(db.listed and
-                "|cff00ccffVisible to boostees|r" or "Not visible yet")
+                "|cff00ccffVisible to boostees|r" or "Hit Boost on a dungeon to go visible")
         end
     end
     if editor.boosterLegend then
@@ -945,7 +946,7 @@ local function BuildBoosterPage(frame)
     summaryText.booster = summary
 
     local visibleText = CreateLabel(page, "", "GameFontHighlight")
-    visibleText:SetPoint("TOPRIGHT", page, "TOPRIGHT", -188, -70)
+    visibleText:SetPoint("TOPRIGHT", page, "TOPRIGHT", -28, -52)
     visibleText:SetJustifyH("RIGHT")
     editor.visibleText = visibleText
 
@@ -965,9 +966,11 @@ local function BuildBoosterPage(frame)
             "You are now visible to boostees for your selected dungeons. Hit Refresh after changing selections to update your listing." or
             "You are now invisible. Your selected dungeons are kept for when you list again.")
     end)
+    listToggle:Hide()
     editor.listToggle = listToggle
 
     local refresh = CreateButton(page, "Refresh", 130, 28)
+    refresh:Hide()
     refresh:SetPoint("LEFT", listToggle, "RIGHT", 8, 0)
     refresh:SetScript("OnClick", function()
         if BroadcastSync then BroadcastSync(true) end
@@ -1183,9 +1186,11 @@ local function BuildBoosteePage(frame)
             "You are in queue. Boosters see only an anonymous count for your checked dungeons." or
             "You left the queue. Your checked dungeons are kept for next time.")
     end)
+    queueToggle:Hide()
     editor.queueToggle = queueToggle
 
     local refresh = CreateButton(page, "Refresh", 130, 28)
+    refresh:Hide()
     refresh:SetPoint("LEFT", queueToggle, "RIGHT", 8, 0)
     refresh:SetScript("OnClick", function()
         if BroadcastSync then BroadcastSync(true) end
@@ -1276,10 +1281,11 @@ local function BuildBoosteePage(frame)
         end)
 
         local nameLabel = CreateLabel(row, DisplayName(name) ..
-            "  |cff999999" .. (DUNGEON_LEVELS[name] or "") .. "|r",
+            "\n|cff999999Levels " .. (DUNGEON_LEVELS[name] or "") .. "|r",
             "GameFontHighlight")
-        nameLabel:SetPoint("LEFT", thumb, "RIGHT", 8, 0)
-        nameLabel:SetWidth(150)
+        nameLabel:SetPoint("TOPLEFT", thumb, "TOPRIGHT", 8, -6)
+        nameLabel:SetWidth(145)
+        nameLabel:SetJustifyH("LEFT")
 
         local countBg = row:CreateTexture(nil, "ARTWORK")
         countBg:SetSize(32, 20)
@@ -1373,6 +1379,8 @@ local function BuildBoosteePage(frame)
 
         local details = CreateLabel(cardFrame, "", "GameFontHighlight")
         details:SetPoint("TOPLEFT", cardFrame, "TOPLEFT", 14, -58)
+        details:SetWidth(496)
+        details:SetJustifyH("LEFT")
 
         local notes = CreateLabel(cardFrame, "", "GameFontHighlight")
         notes:SetPoint("TOPLEFT", cardFrame, "TOPLEFT", 14, -80)
@@ -1453,8 +1461,7 @@ local function ShowInviteRequest(requester, dungeon, isPreview)
     local bgTex = frame:CreateTexture(nil, "BACKGROUND")
     bgTex:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -24)
     bgTex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 4)
-    bgTex:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background-Dark")
-    bgTex:SetVertexColor(0.55, 0.45, 0.38, 1)
+    bgTex:SetColorTexture(0.07, 0.055, 0.045, 1)
         if frame.TitleText then
             frame.TitleText:SetText("LookingForBoost")
         end
