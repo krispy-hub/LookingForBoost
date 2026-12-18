@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.25.0"
+local VERSION = "0.26.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -1045,7 +1045,7 @@ local function BuildBoosterPage(frame)
     listScroll:SetPoint("BOTTOMRIGHT", listPanel, "BOTTOMRIGHT", -30, 8)
 
     local listChild = CreateFrame("Frame", nil, listScroll)
-    listChild:SetSize(522, 1500)
+    listChild:SetSize(522, 1950)
     listScroll:SetScrollChild(listChild)
 
     local GROUPS = {
@@ -1073,16 +1073,16 @@ local function BuildBoosterPage(frame)
         end
 
         local row = CreateFrame("Button", nil, listChild)
-        row:SetSize(516, 44)
+        row:SetSize(516, 58)
         row:SetPoint("TOPLEFT", listChild, "TOPLEFT", 4, rowY)
-        rowY = rowY - 49
+        rowY = rowY - 63
         row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
         local bg = row:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints(row)
 
         local art = row:CreateTexture(nil, "ARTWORK")
-        art:SetSize(150, 42)
+        art:SetSize(150, 56)
         art:SetPoint("LEFT", row, "LEFT", 1, 0)
         SetDungeonArt(art, name)
 
@@ -1107,7 +1107,8 @@ local function BuildBoosterPage(frame)
         end
 
         local nameLabel = CreateLabel(row, DisplayName(name),
-            "GameFontHighlight")
+            "GameFontNormal")
+        nameLabel:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
         nameLabel:SetPoint("TOPLEFT", row, "TOPLEFT", 162, -7)
         nameLabel:SetWidth(270)
         nameLabel:SetJustifyH("LEFT")
@@ -1161,24 +1162,24 @@ local function BuildBoosterPage(frame)
     editorPanel:SetSize(366, 624)
 
     local editorArt = editorPanel:CreateTexture(nil, "ARTWORK")
-    editorArt:SetSize(350, 150)
+    editorArt:SetSize(350, 190)
     editorArt:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 8, -8)
     editor.art = editorArt
 
     local editorName = CreateLabel(editorPanel, "", "GameFontNormalLarge")
-    editorName:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, -170)
+    editorName:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, -210)
     editorName:SetWidth(334)
     editorName:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
     editor.name = editorName
 
     local state = CreateLabel(editorPanel, "", "GameFontHighlight")
-    state:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, -196)
+    state:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, -236)
     editor.state = state
 
     local fields = {
-        { "gold", "Gold Per Run", 16, -232, 160, "g" },
-        { "time", "Run Time", 190, -232, 160, "min" },
-        { "notes", "Notes", 16, -310, 334, nil },
+        { "gold", "Gold Per Run", 16, -272, 160, "g" },
+        { "time", "Run Time", 190, -272, 160, "min" },
+        { "notes", "Boost Notes", 16, -350, 334, nil },
     }
     for _, field in ipairs(fields) do
         local key, labelText, x, y, width, suffix =
@@ -1217,7 +1218,7 @@ local function BuildBoosterPage(frame)
     local hint = CreateLabel(editorPanel,
         "Click a row to edit it. Hit Boost on each dungeon you want to offer and you are visible automatically. Numbers only in Gold and Run Time.",
         "GameFontHighlightSmall")
-    hint:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, -460)
+    hint:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, -500)
     hint:SetWidth(334)
     hint:SetTextColor(COLORS.dim[1], COLORS.dim[2], COLORS.dim[3])
 
@@ -1289,7 +1290,7 @@ local function BuildBoosteePage(frame)
     listScroll:SetPoint("BOTTOMRIGHT", listPanel, "BOTTOMRIGHT", -30, 8)
 
     local listChild = CreateFrame("Frame", nil, listScroll)
-    listChild:SetSize(362, 1520)
+    listChild:SetSize(362, 1950)
     listScroll:SetScrollChild(listChild)
 
     local GROUPS = {
@@ -1317,9 +1318,9 @@ local function BuildBoosteePage(frame)
         end
 
         local row = CreateFrame("Button", nil, listChild)
-        row:SetSize(356, 44)
+        row:SetSize(356, 58)
         row:SetPoint("TOPLEFT", listChild, "TOPLEFT", 4, rowY)
-        rowY = rowY - 49
+        rowY = rowY - 63
         row:RegisterForClicks("LeftButtonUp")
 
         local bg = row:CreateTexture(nil, "BACKGROUND")
@@ -1342,7 +1343,7 @@ local function BuildBoosteePage(frame)
         end
 
         local thumb = row:CreateTexture(nil, "ARTWORK")
-        thumb:SetSize(104, 42)
+        thumb:SetSize(104, 56)
         thumb:SetPoint("LEFT", row, "LEFT", 1, 0)
         SetDungeonArt(thumb, name)
 
@@ -1406,28 +1407,28 @@ local function BuildBoosteePage(frame)
     -- choosing requests an invite from that booster. Boosters never see
     -- boostee names before that moment.
     boosteeBanner = page:CreateTexture(nil, "ARTWORK")
-    boosteeBanner:SetSize(525, 92)
+    boosteeBanner:SetSize(525, 150)
     boosteeBanner:SetPoint("TOPLEFT", page, "TOPLEFT", 436, -110)
     local bannerShade = page:CreateTexture(nil, "BORDER")
     bannerShade:SetSize(525, 46)
-    bannerShade:SetPoint("TOPLEFT", page, "TOPLEFT", 436, -162)
+    bannerShade:SetPoint("TOPLEFT", page, "TOPLEFT", 436, -220)
     bannerShade:SetColorTexture(0, 0, 0, 0.78)
 
     boosteeHeading = CreateLabel(page, "", "GameFontNormalLarge")
-    boosteeHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 448, -176)
+    boosteeHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 448, -234)
     boosteeHeading:SetTextColor(COLORS.gold[1], COLORS.gold[2],
         COLORS.gold[3])
 
     local privacy = CreateLabel(page,
         "Boosters cannot see your name or message you. Nothing happens until you choose one, and choosing requests an invite from that booster.",
         "GameFontHighlightSmall")
-    privacy:SetPoint("TOPLEFT", page, "TOPLEFT", 440, -212)
+    privacy:SetPoint("TOPLEFT", page, "TOPLEFT", 440, -270)
     privacy:SetWidth(512)
     privacy:SetJustifyH("LEFT")
     privacy:SetTextColor(COLORS.soft[1], COLORS.soft[2], COLORS.soft[3])
 
     local cardsPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-    cardsPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 436, -244)
+    cardsPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 436, -302)
     cardsPanel:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -19, 72)
 
     boosteeEmpty = CreateLabel(cardsPanel,
