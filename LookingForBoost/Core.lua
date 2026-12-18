@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.21.0"
+local VERSION = "0.21.1"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -561,13 +561,13 @@ local function RefreshBoosteeWindow()
                 "Not in a dungeon yet"
             if #also > 0 then
                 local shown = {}
-                for i = 1, math.min(3, #also) do
+                for i = 1, math.min(2, #also) do
                     table.insert(shown, also[i])
                 end
                 activity = activity .. "    Also boosts " .. #also ..
                     " more: " .. table.concat(shown, ", ")
-                if #also > 3 then
-                    activity = activity .. ", +" .. (#also - 3) .. " more"
+                if #also > 2 then
+                    activity = activity .. ", +" .. (#also - 2) .. " more"
                 end
             end
             card.activity:SetText(activity)
@@ -953,9 +953,9 @@ local function AddStatTiles(page, labels)
     local tiles = {}
     for index, labelText in ipairs(labels) do
         local tile = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-        tile:SetSize(175, 58)
+        tile:SetSize(168, 54)
         tile:SetPoint("TOPLEFT", page, "TOPLEFT",
-            210 + (index - 1) * 183, -36)
+            222 + (index - 1) * 176, -38)
         local value = CreateLabel(tile, "0", "GameFontNormalLarge")
         value:SetPoint("TOP", tile, "TOP", 0, -8)
         value:SetJustifyH("CENTER")
