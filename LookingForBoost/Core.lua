@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.20.1"
+local VERSION = "0.20.2"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -686,7 +686,11 @@ local function RefreshTiles()
     end
     if editor.boosteeStats then
         local stats = editor.boosteeStats
-        stats[1].value:SetText(totalQueued)
+        local totalBoosters = 0
+        for _, dungeonName in ipairs(DUNGEONS) do
+            totalBoosters = totalBoosters + #AvailableBoosters(dungeonName)
+        end
+        stats[1].value:SetText(totalBoosters)
         stats[2].value:SetText(#AvailableBoosters(viewedDungeon))
         stats[2].label:SetText(viewedDungeon)
         stats[3].value:SetText(CountSelectedBoosteeDungeons())
@@ -1260,7 +1264,7 @@ local function BuildBoosteePage(frame)
     -- anonymously, clicking the row browses that dungeon's boosters.
     summary:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -66)
     editor.boosteeStats = AddStatTiles(page, {
-        "Boostees Queued Total", "No Dungeon Selected",
+        "Boosters Listed Total", "No Dungeon Selected",
         "Dungeons Queued", "Remaining Spots Available",
     })
 
