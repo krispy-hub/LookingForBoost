@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.21.1"
+local VERSION = "0.22.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -167,6 +167,7 @@ local boosteeRows = {}
 local boosterCards = {}
 local viewedDungeon = DUNGEONS[1]
 local boosteeHeading = nil
+local boosteeBanner = nil
 local boosteeEmpty = nil
 local sampleMode = false
 local selectedDungeon = DUNGEONS[1]
@@ -503,7 +504,10 @@ local function RefreshBoosteeWindow()
     end
 
     if boosteeHeading then
-        boosteeHeading:SetText("Boosters for " .. DisplayName(viewedDungeon))
+        boosteeHeading:SetText("Boosters For " .. DisplayName(viewedDungeon))
+    end
+    if boosteeBanner then
+        SetDungeonArt(boosteeBanner, viewedDungeon)
     end
 
     local boosters = AvailableBoosters(viewedDungeon)
@@ -1391,21 +1395,29 @@ local function BuildBoosteePage(frame)
     -- Right: boosters for the viewed dungeon. The boostee chooses, and
     -- choosing requests an invite from that booster. Boosters never see
     -- boostee names before that moment.
+    boosteeBanner = page:CreateTexture(nil, "ARTWORK")
+    boosteeBanner:SetSize(525, 92)
+    boosteeBanner:SetPoint("TOPLEFT", page, "TOPLEFT", 436, -110)
+    local bannerShade = page:CreateTexture(nil, "BORDER")
+    bannerShade:SetSize(525, 40)
+    bannerShade:SetPoint("TOPLEFT", page, "TOPLEFT", 436, -162)
+    bannerShade:SetColorTexture(0, 0, 0, 0.55)
+
     boosteeHeading = CreateLabel(page, "", "GameFontNormalLarge")
-    boosteeHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 440, -110)
+    boosteeHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 448, -176)
     boosteeHeading:SetTextColor(COLORS.green[1], COLORS.green[2],
         COLORS.green[3])
 
     local privacy = CreateLabel(page,
         "Boosters cannot see your name or message you. Nothing happens until you choose one, and choosing requests an invite from that booster.",
         "GameFontHighlightSmall")
-    privacy:SetPoint("TOPLEFT", page, "TOPLEFT", 440, -136)
+    privacy:SetPoint("TOPLEFT", page, "TOPLEFT", 440, -212)
     privacy:SetWidth(512)
     privacy:SetJustifyH("LEFT")
     privacy:SetTextColor(COLORS.soft[1], COLORS.soft[2], COLORS.soft[3])
 
     local cardsPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-    cardsPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 436, -170)
+    cardsPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 436, -244)
     cardsPanel:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -19, 72)
 
     boosteeEmpty = CreateLabel(cardsPanel,
