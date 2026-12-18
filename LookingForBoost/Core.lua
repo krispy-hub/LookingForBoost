@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.23.0"
+local VERSION = "0.24.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -786,7 +786,7 @@ local function BuildRolePage(frame)
         local art = card:CreateTexture(nil, "ARTWORK")
         art:SetPoint("TOPLEFT", card, "TOPLEFT", 2, -2)
         art:SetPoint("TOPRIGHT", card, "TOPRIGHT", -2, -2)
-        art:SetHeight(118)
+        art:SetHeight(150)
         SetDungeonArt(art, artDungeon)
 
         local overlay = card:CreateTexture(nil, "BORDER")
@@ -812,7 +812,7 @@ local function BuildRolePage(frame)
         end
 
         local titleLabel = CreateLabel(card, title, "GameFontNormalLarge")
-        titleLabel:SetPoint("TOP", card, "TOP", 0, -132)
+        titleLabel:SetPoint("TOP", card, "TOP", 0, -164)
         titleLabel:SetJustifyH("CENTER")
         titleLabel:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
 
@@ -1088,10 +1088,10 @@ local function BuildBoosterPage(frame)
 
         local borders = {}
         local edges = {
-            { "TOPLEFT", "TOPRIGHT", 0, 1 },
-            { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 1 },
-            { "TOPLEFT", "BOTTOMLEFT", 1, 0 },
-            { "TOPRIGHT", "BOTTOMRIGHT", 1, 0 },
+            { "TOPLEFT", "TOPRIGHT", 0, 2 },
+            { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 2 },
+            { "TOPLEFT", "BOTTOMLEFT", 2, 0 },
+            { "TOPRIGHT", "BOTTOMRIGHT", 2, 0 },
         }
         for _, edge in ipairs(edges) do
             local tex = row:CreateTexture(nil, "BORDER")
@@ -1319,10 +1319,10 @@ local function BuildBoosteePage(frame)
 
         local borders = {}
         local edges = {
-            { "TOPLEFT", "TOPRIGHT", 0, 1 },
-            { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 1 },
-            { "TOPLEFT", "BOTTOMLEFT", 1, 0 },
-            { "TOPRIGHT", "BOTTOMRIGHT", 1, 0 },
+            { "TOPLEFT", "TOPRIGHT", 0, 2 },
+            { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 2 },
+            { "TOPLEFT", "BOTTOMLEFT", 2, 0 },
+            { "TOPRIGHT", "BOTTOMRIGHT", 2, 0 },
         }
         for _, edge in ipairs(edges) do
             local tex = row:CreateTexture(nil, "BORDER")
@@ -1536,7 +1536,8 @@ local function ShowInviteRequest(requester, dungeon, isPreview)
     local bgTex = frame:CreateTexture(nil, "BACKGROUND")
     bgTex:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -24)
     bgTex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 4)
-    bgTex:SetColorTexture(0.07, 0.055, 0.045, 1)
+    bgTex:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background-Dark")
+    bgTex:SetVertexColor(0.85, 0.72, 0.58, 1)
         if frame.TitleText then
             frame.TitleText:SetText("LookingForBoost")
         end
