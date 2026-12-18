@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.22.1"
+local VERSION = "0.23.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -145,10 +145,10 @@ local DUNGEON_LEVELS = {
 }
 
 local COLORS = {
-    tileOn = { 0.16, 0.12, 0.08, 1 },
+    tileOn = { 0.20, 0.14, 0.08, 1 },
     tileOff = { 0.10, 0.09, 0.08, 1 },
-    borderOn = { 0.45, 0.34, 0.16, 1 },
-    borderOff = { 0.30, 0.26, 0.20, 1 },
+    borderOn = { 0.62, 0.46, 0.20, 1 },
+    borderOff = { 0.42, 0.33, 0.20, 1 },
     borderSelected = { 1, 0.82, 0, 1 },
     pillOn = { 0.05, 0.24, 0.12, 1 },
     pillOff = { 0.16, 0.15, 0.13, 1 },
