@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.17.0"
+local VERSION = "0.18.0"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -494,7 +494,7 @@ local function RefreshBoosteeWindow()
     for _, name in ipairs(DUNGEONS) do
         local row = boosteeRows[name]
         if row then
-            row.check:SetChecked(db.boostee[name])
+            if row.queueBtn then row.queueBtn:SetText(db.boostee[name] and "Queued" or "Queue") end
             local bg = (name == viewedDungeon) and COLORS.tileOn
                 or COLORS.tileOff
             row.bg:SetColorTexture(bg[1], bg[2], bg[3], 1)
@@ -575,8 +575,15 @@ local function RefreshBoosteeWindow()
                 ("Currently in " .. booster.currentDungeon) or
                 "Not in a dungeon yet"
             if #also > 0 then
-                activity = activity .. "    Also boosts: " ..
-                    table.concat(also, ", ")
+                local shown = {}
+                for i = 1, math.min(3, #also) do
+                    table.insert(shown, also[i])
+                end
+                activity = activity .. "    Also boosts " .. #also ..
+                    " more: " .. table.concat(shown, ", ")
+                if #also > 3 then
+                    activity = activity .. ", +" .. (#also - 3) .. " more"
+                end
             end
             card.activity:SetText(activity)
         else
@@ -596,7 +603,10 @@ local function RefreshTiles()
             local bg = enabled and COLORS.tileOn or COLORS.tileOff
             tile.bg:SetColorTexture(bg[1], bg[2], bg[3], 1)
             tile.overlay:SetColorTexture(0, 0, 0, enabled and 0.05 or 0.22)
-            tile.checkBadge:SetShown(enabled)
+            tile.checkBadge:Hide()
+            if tile.boostToggle then
+                tile.boostToggle:SetText(enabled and "Boosting" or "Boost")
+            end
             if name == selectedDungeon then
                 SetTileBorder(tile, COLORS.borderSelected)
             elseif enabled then
@@ -636,11 +646,10 @@ local function RefreshTiles()
             viewedDungeon)
     end
     if editor.listToggle then
-        editor.listToggle:SetText(db.listed and "Listed: On" or "Listed: Off")
+        editor.listToggle:SetText(db.listed and "Visible - Hide Me" or "Go Visible")
     end
     if editor.queueToggle then
-        editor.queueToggle:SetText(db.queued and "In Queue: On"
-            or "In Queue: Off")
+        editor.queueToggle:SetText("Leave Queue")
     end
     if summaryText.boostee then
         if db.queued then
@@ -923,6 +932,10 @@ end
 local function BuildBoosterPage(frame)
     local page = CreatePage(frame, "booster")
 
+    local headerPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
+    headerPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 14, -30)
+    headerPanel:SetPoint("TOPRIGHT", page, "TOPRIGHT", -14, -30)
+    headerPanel:SetHeight(70)
     local heading = CreateLabel(page, "Booster Board", "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -40)
     heading:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
@@ -943,7 +956,7 @@ local function BuildBoosterPage(frame)
     listToggle:SetScript("OnClick", function()
         if not DB().listed and CountSelectedBoosterDungeons() == 0 then
             SetStatus("booster",
-                "Click at least one dungeon tile to select it before listing yourself.")
+                "Hit Boost on at least one dungeon before going visible.")
             return
         end
         DB().listed = not DB().listed
@@ -1049,7 +1062,7 @@ local function BuildBoosterPage(frame)
 
         local countBg = row:CreateTexture(nil, "ARTWORK")
         countBg:SetSize(36, 22)
-        countBg:SetPoint("RIGHT", row, "RIGHT", -34, 0)
+        countBg:SetPoint("RIGHT", row, "RIGHT", -92, 0)
 
         local countText = CreateLabel(row, "0", "GameFontHighlight")
         countText:SetPoint("CENTER", countBg, "CENTER", 0, 0)
@@ -1061,9 +1074,15 @@ local function BuildBoosterPage(frame)
         checkBadge:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
         checkBadge:Hide()
 
-        row:SetScript("OnClick", function(_, button)
+        row:SetScript("OnClick", function()
             selectedDungeon = name
-            DB().booster[name].enabled = button ~= "RightButton"
+            RefreshTiles()
+        end)
+        local boostToggle = CreateButton(row, "Boost", 78, 24)
+        boostToggle:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+        boostToggle:SetScript("OnClick", function()
+            selectedDungeon = name
+            DB().booster[name].enabled = not DB().booster[name].enabled
             RefreshTiles()
         end)
 
@@ -1077,6 +1096,7 @@ local function BuildBoosterPage(frame)
             countText = countText,
             detail = detail,
             checkBadge = checkBadge,
+            boostToggle = boostToggle,
         }
     end
 
@@ -1127,7 +1147,7 @@ local function BuildBoosterPage(frame)
     end
 
     local hint = CreateLabel(editorPanel,
-        "Left-click a row to select it, right-click to deselect. Numbers only in the first three boxes, for example 5, 120, 8. Changes publish automatically while Listed is on.",
+        "Click a row to edit it. Hit Boost on each dungeon you want to offer, then Go Visible so boostees can see you. Numbers only in the first three boxes, for example 5, 120, 8.",
         "GameFontHighlightSmall")
     hint:SetPoint("TOPLEFT", editorPanel, "TOPLEFT", 16, -500)
     hint:SetWidth(334)
@@ -1139,6 +1159,10 @@ end
 local function BuildBoosteePage(frame)
     local page = CreatePage(frame, "boostee")
 
+    local headerPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
+    headerPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 14, -30)
+    headerPanel:SetPoint("TOPRIGHT", page, "TOPRIGHT", -14, -30)
+    headerPanel:SetHeight(70)
     local heading = CreateLabel(page, "Dungeon List", "GameFontNormalLarge")
     heading:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -40)
     heading:SetTextColor(COLORS.gold[1], COLORS.gold[2], COLORS.gold[3])
@@ -1147,15 +1171,13 @@ local function BuildBoosteePage(frame)
     summary:SetPoint("TOPLEFT", page, "TOPLEFT", 24, -68)
     summaryText.boostee = summary
 
-    local queueToggle = CreateButton(page, "In Queue: Off", 170, 28)
+    local queueToggle = CreateButton(page, "Leave Queue", 170, 28)
     queueToggle:SetPoint("TOPRIGHT", page, "TOPRIGHT", -188, -36)
     queueToggle:SetScript("OnClick", function()
-        if not DB().queued and CountSelectedBoosteeDungeons() == 0 then
-            SetStatus("boostee",
-                "Check at least one dungeon before joining the queue.")
-            return
+        for dungeonName in pairs(DB().boostee) do
+            DB().boostee[dungeonName] = false
         end
-        DB().queued = not DB().queued
+        DB().queued = false
         RefreshTiles()
         SetStatus("boostee", DB().queued and
             "You are in queue. Boosters see only an anonymous count for your checked dungeons." or
@@ -1179,7 +1201,7 @@ local function BuildBoosteePage(frame)
 
     local listPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
     listPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 19, -110)
-    listPanel:SetSize(340, 558)
+    listPanel:SetSize(400, 558)
 
     local listScroll = CreateFrame("ScrollFrame", nil, listPanel,
         "UIPanelScrollFrameTemplate")
@@ -1187,7 +1209,7 @@ local function BuildBoosteePage(frame)
     listScroll:SetPoint("BOTTOMRIGHT", listPanel, "BOTTOMRIGHT", -30, 8)
 
     local listChild = CreateFrame("Frame", nil, listScroll)
-    listChild:SetSize(302, 1150)
+    listChild:SetSize(362, 1520)
     listScroll:SetScrollChild(listChild)
 
     local GROUPS = {
@@ -1215,9 +1237,9 @@ local function BuildBoosteePage(frame)
         end
 
         local row = CreateFrame("Button", nil, listChild)
-        row:SetSize(296, 30)
+        row:SetSize(356, 44)
         row:SetPoint("TOPLEFT", listChild, "TOPLEFT", 4, rowY)
-        rowY = rowY - 34
+        rowY = rowY - 49
         row:RegisterForClicks("LeftButtonUp")
 
         local bg = row:CreateTexture(nil, "BACKGROUND")
@@ -1239,29 +1261,29 @@ local function BuildBoosteePage(frame)
             table.insert(borders, tex)
         end
 
-        local check = CreateFrame("CheckButton", nil, row,
-            "UICheckButtonTemplate")
-        check:SetSize(22, 22)
-        check:SetPoint("LEFT", row, "LEFT", 5, 0)
-        check:SetScript("OnClick", function(self)
-            DB().boostee[name] = self:GetChecked() and true or false
+        local thumb = row:CreateTexture(nil, "ARTWORK")
+        thumb:SetSize(104, 42)
+        thumb:SetPoint("LEFT", row, "LEFT", 1, 0)
+        SetDungeonArt(thumb, name)
+
+        local queueBtn = CreateButton(row, "Queue", 64, 24)
+        queueBtn:SetPoint("RIGHT", row, "RIGHT", -5, 0)
+        queueBtn:SetScript("OnClick", function()
+            DB().boostee[name] = not DB().boostee[name]
+            DB().queued = CountSelectedBoosteeDungeons() > 0
+            viewedDungeon = name
             RefreshTiles()
         end)
-
-        local thumb = row:CreateTexture(nil, "ARTWORK")
-        thumb:SetSize(46, 26)
-        thumb:SetPoint("LEFT", check, "RIGHT", 5, 0)
-        SetDungeonArt(thumb, name)
 
         local nameLabel = CreateLabel(row, DisplayName(name) ..
             "  |cff999999" .. (DUNGEON_LEVELS[name] or "") .. "|r",
             "GameFontHighlight")
-        nameLabel:SetPoint("LEFT", thumb, "RIGHT", 7, 0)
-        nameLabel:SetWidth(176)
+        nameLabel:SetPoint("LEFT", thumb, "RIGHT", 8, 0)
+        nameLabel:SetWidth(150)
 
         local countBg = row:CreateTexture(nil, "ARTWORK")
         countBg:SetSize(32, 20)
-        countBg:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+        countBg:SetPoint("RIGHT", row, "RIGHT", -76, 0)
 
         local countText = CreateLabel(row, "0", "GameFontHighlightSmall")
         countText:SetPoint("CENTER", countBg, "CENTER", 0, 0)
@@ -1278,7 +1300,7 @@ local function BuildBoosteePage(frame)
                 GameTooltip:AddLine(#AvailableBoosters(name) ..
                     " booster(s) listed for this dungeon", 1, 1, 1)
                 GameTooltip:AddLine(
-                    "Check the box and turn In Queue on to see them", 0.7, 0.7, 0.7)
+                    "Hit Queue and boosters see an anonymous count", 0.7, 0.7, 0.7)
                 GameTooltip:Show()
             end
         end)
@@ -1292,7 +1314,7 @@ local function BuildBoosteePage(frame)
             button = row,
             bg = bg,
             borders = borders,
-            check = check,
+            queueBtn = queueBtn,
             name = nameLabel,
             countBg = countBg,
             countText = countText,
@@ -1303,20 +1325,20 @@ local function BuildBoosteePage(frame)
     -- choosing requests an invite from that booster. Boosters never see
     -- boostee names before that moment.
     boosteeHeading = CreateLabel(page, "", "GameFontNormalLarge")
-    boosteeHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 380, -110)
+    boosteeHeading:SetPoint("TOPLEFT", page, "TOPLEFT", 440, -110)
     boosteeHeading:SetTextColor(COLORS.green[1], COLORS.green[2],
         COLORS.green[3])
 
     local privacy = CreateLabel(page,
         "Boosters cannot see your name or message you. Nothing happens until you choose one, and choosing requests an invite from that booster.",
         "GameFontHighlightSmall")
-    privacy:SetPoint("TOPLEFT", page, "TOPLEFT", 380, -136)
-    privacy:SetWidth(572)
+    privacy:SetPoint("TOPLEFT", page, "TOPLEFT", 440, -136)
+    privacy:SetWidth(512)
     privacy:SetJustifyH("LEFT")
     privacy:SetTextColor(COLORS.soft[1], COLORS.soft[2], COLORS.soft[3])
 
     local cardsPanel = CreateFrame("Frame", nil, page, "InsetFrameTemplate")
-    cardsPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 376, -170)
+    cardsPanel:SetPoint("TOPLEFT", page, "TOPLEFT", 436, -170)
     cardsPanel:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -19, 72)
 
     boosteeEmpty = CreateLabel(cardsPanel,
@@ -1428,6 +1450,11 @@ local function ShowInviteRequest(requester, dungeon, isPreview)
         frame:RegisterForDrag("LeftButton")
         frame:SetScript("OnDragStart", frame.StartMoving)
         frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    local bgTex = frame:CreateTexture(nil, "BACKGROUND")
+    bgTex:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -24)
+    bgTex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 4)
+    bgTex:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background-Dark")
+    bgTex:SetVertexColor(0.55, 0.45, 0.38, 1)
         if frame.TitleText then
             frame.TitleText:SetText("LookingForBoost")
         end
