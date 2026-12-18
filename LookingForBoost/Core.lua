@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.16.0"
+local VERSION = "0.16.1"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -100,7 +100,13 @@ local function SetDungeonArt(texture, name)
         return
     end
     texture:SetTexture(fileID)
-    texture:SetTexCoord(0, 1, 0.36, 0.64)
+    if fileID > 7000000 then
+        -- New Forever art sits in a center band of a wide texture
+        -- with black on both sides, so crop to the band itself.
+        texture:SetTexCoord(0.40, 0.60, 0.18, 0.82)
+    else
+        texture:SetTexCoord(0, 1, 0.36, 0.64)
+    end
 end
 
 -- Approximate level ranges, shown so players can judge fit at a glance.
