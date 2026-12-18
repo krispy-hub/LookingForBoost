@@ -4,7 +4,7 @@
 -- the selection control, so no dungeon is listed twice.
 
 local ADDON_NAME = ...
-local VERSION = "0.16.1"
+local VERSION = "0.16.2"
 
 local DUNGEONS = {
     "Ragefire Chasm",
@@ -71,7 +71,7 @@ local DUNGEON_ART = {
     ["Shadowfang Keep"] = 131869,
     ["Blackfathom Deeps"] = 131823,
     ["The Stockade"] = 131870,
-    ["Excavation Site"] = 7963777,
+    ["Excavation Site"] = 7963776, -- own art not readable in client yet
     ["City of Dalaran"] = 7963775,
     ["Gnomeregan"] = 131841,
     ["Razorfen Kraul"] = 131865,
@@ -103,9 +103,9 @@ local function SetDungeonArt(texture, name)
     if fileID > 7000000 then
         -- New Forever art sits in a center band of a wide texture
         -- with black on both sides, so crop to the band itself.
-        texture:SetTexCoord(0.40, 0.60, 0.18, 0.82)
+        texture:SetTexCoord(0.43, 0.57, 0.22, 0.78)
     else
-        texture:SetTexCoord(0, 1, 0.36, 0.64)
+        texture:SetTexCoord(0.04, 0.82, 0.32, 0.68)
     end
 end
 
@@ -603,7 +603,7 @@ local function RefreshTiles()
             local enabled = db.booster[name].enabled
             local bg = enabled and COLORS.tileOn or COLORS.tileOff
             tile.bg:SetColorTexture(bg[1], bg[2], bg[3], 1)
-            tile.overlay:SetColorTexture(0, 0, 0, enabled and 0.18 or 0.38)
+            tile.overlay:SetColorTexture(0, 0, 0, enabled and 0.05 or 0.22)
             tile.checkBadge:SetShown(enabled)
             if name == selectedDungeon then
                 SetTileBorder(tile, COLORS.borderSelected)
