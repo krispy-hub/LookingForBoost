@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.23
+-- LookingForBoost v2.1.24
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.23"
+local VERSION = "2.1.24"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -124,7 +124,11 @@ local function queueCount(name)
   end
   return n
 end
-local function totalQueued() local n=0 for _,d in ipairs(DUNGEONS) do n=n+queueCount(d.name) end return n end
+local function totalQueued()
+  local n, now = isQueued() and 1 or 0, time()
+  for _, q in pairs(remoteQueues) do if q.expiry >= now and #q.dungeons > 0 then n = n + 1 end end
+  return n
+end
 
 local function boostersFor(name)
   local list, now = {}, time()
@@ -154,7 +158,15 @@ local function boostersFor(name)
   return list
 end
 local function boosterCount(name) return #boostersFor(name) end
-local function totalBoosters() local n=0 for _,d in ipairs(DUNGEONS) do n=n+#boostersFor(d.name) end return n end
+local function totalBoosters()
+  local seen, n = {}, 0
+  for _, d in ipairs(DUNGEONS) do
+    for _, b in ipairs(boostersFor(d.name)) do
+      if not seen[b.name] then seen[b.name] = true; n = n + 1 end
+    end
+  end
+  return n
+end
 
 -- drawing helpers
 local function tex(parent, layer, r,g,b,a)
@@ -313,12 +325,7 @@ end
 local function buildList(page, side)
   local listPanel = panel(page, 28, -140, 552, 636)
   -- filter bar
-  local modes = {"All Dungeons", "New Dungeons", "Classic Dungeons"}
-  local filterBtn = redButton(listPanel, filterMode, 140, 28, 10, -10, function(self)
-    for i,m in ipairs(modes) do if m == filterMode then filterMode = modes[i % #modes + 1] break end end
-    self:SetText(filterMode); RefreshAll()
-  end)
-  local search = editBox(listPanel, 158, -10, 252, 28, false, 40)
+  local search = editBox(listPanel, 10, -10, 400, 28, false, 40)
   local hideLabel = side == "booster" and "Hide Empty" or "Hide Empty"
   redButton(listPanel, hideLabel, 114, 28, 418, -10, function(self)
     hideEmpty[side] = not hideEmpty[side]
@@ -727,11 +734,10 @@ function BroadcastSync(askOthers)
     end
     if chunk ~= "" then send(head .. chunk) end
   end
-  if isQueued() then
-    local q = {}
-    for _, d in ipairs(DUNGEONS) do if DB().boostee[d.name] then table.insert(q, d.name) end end
-    send("Q|" .. table.concat(q, ","))
-  end
+  local q = {}
+  for _, d in ipairs(DUNGEONS) do if DB().boostee[d.name] then table.insert(q, d.name) end end
+  send("Q|" .. table.concat(q, ","))
+  if not isListed() then send("X|") end
   local ratingEntries = {}
   for booster, r in pairs(DB().ratingsGiven) do
     if shortName(booster) ~= myName() then
@@ -775,6 +781,8 @@ local function handleSync(message, sender)
       end
     end
     remoteBoosters[sender] = remote
+  elseif kind == "X" then
+    remoteBoosters[sender] = nil
   elseif kind == "Q" then
     remoteQueues[sender] = {dungeons=split(split(message, "|")[2] or "", ","), expiry=now+75}
   elseif message == "PING" then
@@ -879,6 +887,9 @@ end
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
+events:RegisterEvent("PARTY_MEMBERS_CHANGED")
+events:RegisterEvent("GROUP_JOINED")
+events:RegisterEvent("GROUP_LEFT")
 events:RegisterEvent("CHAT_MSG_ADDON")
 events:RegisterEvent("CHAT_MSG_CHANNEL")
 events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
@@ -903,7 +914,7 @@ events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
   elseif event == "CHAT_MSG_CHANNEL" then
     local body = a1 and string.match(a1, "^LFB1:(.*)$")
     if body and a2 then handleSync(body, a2) end
-  elseif event == "GROUP_ROSTER_UPDATE" then
+  elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" or event == "GROUP_JOINED" or event == "GROUP_LEFT" then
     local size = partySize()
     local run = DB().run
     if run then
@@ -927,6 +938,7 @@ events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
       print("|cffffd100LookingForBoost:|r You joined a group, so you left the boost queue.")
     end
     lastGroup = size
+    BroadcastSync(false)
     if frame and frame:IsShown() then RefreshAll() end
   end
 end)
