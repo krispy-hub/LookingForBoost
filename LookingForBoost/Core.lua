@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.9
+-- LookingForBoost v2.1.10
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.9"
+local VERSION = "2.1.10"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -486,7 +486,7 @@ local function buildBoostee()
     local timeL = label(card, "", 20, GOLD, 434, -18, "CENTER", 80)
     label(card, "avg. clear", 10, SOFT, 434, -46, "CENTER", 80)
     local notes = label(card, "", 12, PALE, 250, -72, "LEFT", 310)
-    local choose = redButton(card, "Request Boost", 104, 34, 460, -62)
+    local choose = redButton(card, "Request Boost", 142, 34, 422, -62)
     ui.cards[i] = {frame=card, portrait=portrait, name=name, online=online, lvl=lvl,
       stars=stars, spots=spotsL, price=price, time=timeL, notes=notes, choose=choose}
   end
