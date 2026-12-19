@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.27
+-- LookingForBoost v2.1.28
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.27"
+local VERSION = "2.1.28"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -76,7 +76,7 @@ local function isQueued() return countQueued() > 0 end
 local function myName() return UnitName("player") or "" end
 local function shortName(name) return string.match(name or "", "^[^-]+") or name or "" end
 local function inGroup(name)
-  name = shortName(name)
+  name = string.match(shortName(name), "^%S+") or shortName(name)
   for i = 1, 4 do
     if shortName(UnitName("party" .. i) or "") == name and name ~= "" then return true end
   end
@@ -126,7 +126,11 @@ local function queueCount(name)
 end
 local function totalQueued()
   local n, now = isQueued() and 1 or 0, time()
-  for _, q in pairs(remoteQueues) do if q.expiry >= now and #q.dungeons > 0 then n = n + 1 end end
+  for _, q in pairs(remoteQueues) do
+    if q.expiry >= now then
+      for _, dn in ipairs(q.dungeons) do if dn ~= "" then n = n + 1; break end end
+    end
+  end
   return n
 end
 
