@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.32
+-- LookingForBoost v2.1.33
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.32"
+local VERSION = "2.1.33"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -963,6 +963,12 @@ events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
         DB().run = nil
         ShowRatingPrompt(booster, dungeon)
       end
+    end
+    if isListed() and ((size >= 5) or (size <= 1 and lastGroup > 1)) then
+      for _, d in ipairs(DUNGEONS) do DB().booster[d.name].enabled = false end
+      print("|cffffd100LookingForBoost:|r " ..
+        (size >= 5 and "Your party is full, so you were delisted as a booster."
+          or "Your party emptied, so you were delisted as a booster."))
     end
     if isQueued() and size > lastGroup and size > 1 then
       for _, d in ipairs(DUNGEONS) do DB().boostee[d.name] = false end
