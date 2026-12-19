@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.24
+-- LookingForBoost v2.1.25
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.24"
+local VERSION = "2.1.25"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -302,8 +302,6 @@ local function sortedDungeons(side)
   local list = {}
   for _, d in ipairs(DUNGEONS) do
     local ok = true
-    if filterMode == "New Dungeons" and not d.new then ok = false end
-    if filterMode == "Classic Dungeons" and d.new then ok = false end
     if searchText ~= "" and not string.find(string.lower(d.name), searchText, 1, true) then ok = false end
     if side and hideEmpty[side] then
       if side == "booster" and queueCount(d.name) == 0 and not DB().booster[d.name].enabled then ok = false end
