@@ -883,7 +883,7 @@ events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
     if a1 == PREFIX and a2 and sender then handleSync(a2, sender) end
   elseif event == "CHAT_MSG_CHANNEL" then
     local body = a1 and string.match(a1, "^LFB1:(.*)$")
-    if body and sender then handleSync(body, sender) end
+    if body and a2 then handleSync(body, a2) end
   elseif event == "GROUP_ROSTER_UPDATE" then
     local size = partySize()
     local run = DB().run
