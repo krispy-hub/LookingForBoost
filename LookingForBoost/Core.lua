@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.10
+-- LookingForBoost v2.1.11
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.10"
+local VERSION = "2.1.11"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -278,10 +278,9 @@ local function buildPrompt()
 end
 
 local function statTile(parent, x, title)
-  local t = panel(parent, x, -62, 168, 68)
-  local ttl = label(t, title, 10, SOFT, 12, -10, "LEFT", 150)
-  local val = label(t, "0", 26, GOLD, 12, -24)
-  local sub = label(t, "", 11, SOFT, 12, -52)
+  local ttl = label(parent, title, 10, SOFT, x + 14, -10, "LEFT", 150)
+  local val = label(parent, "0", 26, GOLD, x + 14, -24)
+  local sub = label(parent, "", 11, SOFT, x + 14, -52)
   return {title=ttl, value=val, sub=sub}
 end
 
@@ -404,8 +403,13 @@ local function header(page, title, tagline)
   label(page, title, 38, GOLD, 130, -46, "CENTER", 380)
   goldRule(page, 190, -94, 260)
   label(page, tagline, 14, PALE, 110, -110, "CENTER", 420)
+  local strip = panel(page, 536, -62, 676, 68)
+  for i = 2, 4 do
+    local div = tex(strip, "BORDER", BRONZE[1], BRONZE[2], BRONZE[3], 1)
+    div:SetSize(1, 48); div:SetPoint("TOPLEFT", strip, "TOPLEFT", (i-1)*169, -10)
+  end
   local tiles = {}
-  for i = 1, 4 do tiles[i] = statTile(page, 536 + (i-1)*176, "") end
+  for i = 1, 4 do tiles[i] = statTile(strip, (i-1)*169, "") end
   return tiles
 end
 local function footer(page, side)
