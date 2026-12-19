@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.7
+-- LookingForBoost v2.1.8
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.7"
+local VERSION = "2.1.8"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -365,8 +365,8 @@ local function refreshRows(rows, side)
         local e = DB().booster[d.name]
         if e.enabled and (e.gold ~= "" or e.time ~= "") then
           row.line2:SetText((e.gold ~= "" and (e.gold .. "g") or "") ..
-            (e.time ~= "" and (" - " .. e.time .. " min") or "") .. " - 5-Man")
-        else row.line2:SetText("5-Man") end
+            (e.time ~= "" and (" - " .. e.time .. " min") or ""))
+        else row.line2:SetText("") end
         row.wait:SetText("|cff33ff66*|r " .. queueCount(d.name) .. " waiting")
         row.btn:SetText(e.enabled and "Stop Boosting" or "Boost")
         if row.frame.bg then
@@ -381,7 +381,7 @@ local function refreshRows(rows, side)
           RefreshAll(); BroadcastSync(false)
         end)
       else
-        row.line2:SetText("5-Man")
+        row.line2:SetText("")
         row.wait:SetText("|cff33ff66*|r " .. #boostersFor(d.name) .. " listed")
         row.btn:SetText(DB().boostee[d.name] and "Leave Queue" or "Queue")
         if row.frame.bg then
