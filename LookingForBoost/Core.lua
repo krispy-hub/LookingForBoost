@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.22
+-- LookingForBoost v2.1.23
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.22"
+local VERSION = "2.1.23"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -50,6 +50,7 @@ local frame, pages = nil, {}
 local selected = "The Deadmines"
 local viewed = "Ragefire Chasm"
 local searchText, sortMode, filterMode = "", "Waiting", "All Dungeons"
+local hideEmpty = {booster=false, boostee=false}
 local remoteBoosters, remoteQueues, requested = {}, {}, {}
 local sampleMode = false
 local ui = {}
@@ -152,6 +153,7 @@ local function boostersFor(name)
   end
   return list
 end
+local function boosterCount(name) return #boostersFor(name) end
 local function totalBoosters() local n=0 for _,d in ipairs(DUNGEONS) do n=n+#boostersFor(d.name) end return n end
 
 -- drawing helpers
@@ -284,13 +286,17 @@ local function statTile(parent, x, title)
   return {title=ttl, value=val, sub=sub}
 end
 
-local function sortedDungeons()
+local function sortedDungeons(side)
   local list = {}
   for _, d in ipairs(DUNGEONS) do
     local ok = true
     if filterMode == "New Dungeons" and not d.new then ok = false end
     if filterMode == "Classic Dungeons" and d.new then ok = false end
     if searchText ~= "" and not string.find(string.lower(d.name), searchText, 1, true) then ok = false end
+    if side and hideEmpty[side] then
+      if side == "booster" and queueCount(d.name) == 0 and not DB().booster[d.name].enabled then ok = false end
+      if side == "boostee" and boosterCount(d.name) == 0 and not DB().boostee[d.name] then ok = false end
+    end
     if ok then table.insert(list, d) end
   end
   if sortMode == "Waiting" then
@@ -312,7 +318,13 @@ local function buildList(page, side)
     for i,m in ipairs(modes) do if m == filterMode then filterMode = modes[i % #modes + 1] break end end
     self:SetText(filterMode); RefreshAll()
   end)
-  local search = editBox(listPanel, 158, -10, 374, 28, false, 40)
+  local search = editBox(listPanel, 158, -10, 252, 28, false, 40)
+  local hideLabel = side == "booster" and "Hide Empty" or "Hide Empty"
+  redButton(listPanel, hideLabel, 114, 28, 418, -10, function(self)
+    hideEmpty[side] = not hideEmpty[side]
+    self:SetText(hideEmpty[side] and "Show All" or "Hide Empty")
+    RefreshAll()
+  end)
   search:SetScript("OnTextChanged", function(self)
     local t = self:GetText()
     if t == "Search dungeon..." then return end
@@ -345,7 +357,7 @@ local function buildList(page, side)
 end
 
 local function refreshRows(rows, side)
-  local list = sortedDungeons()
+  local list = sortedDungeons(side)
   for i, row in ipairs(rows) do
     local d = list[i]
     if not d then row.frame:Hide()
