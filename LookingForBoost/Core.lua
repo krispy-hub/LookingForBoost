@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.21
+-- LookingForBoost v2.1.22
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.21"
+local VERSION = "2.1.22"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -312,8 +312,7 @@ local function buildList(page, side)
     for i,m in ipairs(modes) do if m == filterMode then filterMode = modes[i % #modes + 1] break end end
     self:SetText(filterMode); RefreshAll()
   end)
-  redButton(listPanel, "Lvl 12 - 60", 104, 28, 158, -10, function() sortMode = "Level"; RefreshAll() end)
-  local search = editBox(listPanel, 270, -10, 150, 28, false, 40)
+  local search = editBox(listPanel, 158, -10, 374, 28, false, 40)
   search:SetScript("OnTextChanged", function(self)
     local t = self:GetText()
     if t == "Search dungeon..." then return end
@@ -322,10 +321,6 @@ local function buildList(page, side)
   search:SetText("Search dungeon...")
   search:SetScript("OnEditFocusGained", function(self) if self:GetText() == "Search dungeon..." then self:SetText("") end end)
   local sorts = {"Waiting", "Name", "Level"}
-  redButton(listPanel, "Sort: Waiting", 104, 28, 428, -10, function(self)
-    for i,m in ipairs(sorts) do if m == sortMode then sortMode = sorts[i % #sorts + 1] break end end
-    self:SetText("Sort: " .. sortMode); RefreshAll()
-  end)
 
   local scroll = CreateFrame("ScrollFrame", nil, listPanel, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", listPanel, "TOPLEFT", 8, -48)
