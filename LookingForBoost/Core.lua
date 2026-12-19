@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.26
+-- LookingForBoost v2.1.27
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.26"
+local VERSION = "2.1.27"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -142,7 +142,7 @@ local function boostersFor(name)
   if isListed() and DB().booster[name].enabled then
     local e = DB().booster[name]
     local avg, count = ratingFor(myName())
-    table.insert(list, 1, {name=UnitName("player") or "You", level=UnitLevel("player") or 60,
+    table.insert(list, 1, {name=(GetUnitName and GetUnitName("player", true)) or UnitName("player") or "You", level=UnitLevel("player") or 60,
       class=UnitClass("player") or "", gold=e.gold, time=e.time, notes=e.notes,
       partySize=partySize(), isSelf=true, rating=avg, ratingCount=count})
   end
@@ -760,7 +760,8 @@ end
 local function handleSync(message, sender)
   syncReceived = syncReceived + 1
   sender = string.match(sender, "^[^-]+") or sender
-  if sender == (UnitName("player") or "") or sender == "" then return end
+  local me = UnitName("player") or ""
+  if sender == "" or sender == me or string.sub(sender, 1, string.len(me) + 1) == me .. " " then return end
   local kind, now = string.sub(message, 1, 1), time()
   if kind == "L" then
     local f = split(message, "|")
