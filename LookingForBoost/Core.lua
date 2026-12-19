@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.6
+-- LookingForBoost v2.1.7
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.6"
+local VERSION = "2.1.7"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -401,9 +401,9 @@ local function refreshRows(rows, side)
 end
 
 local function header(page, title, tagline)
-  label(page, title, 34, GOLD, 150, -54, "CENTER", 340)
-  goldRule(page, 190, -96, 260)
-  label(page, tagline, 14, PALE, 110, -112, "CENTER", 420)
+  label(page, title, 38, GOLD, 130, -46, "CENTER", 380)
+  goldRule(page, 190, -94, 260)
+  label(page, tagline, 14, PALE, 110, -110, "CENTER", 420)
   local tiles = {}
   for i = 1, 4 do tiles[i] = statTile(page, 536 + (i-1)*176, "") end
   return tiles

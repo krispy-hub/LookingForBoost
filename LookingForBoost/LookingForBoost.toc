@@ -2,7 +2,7 @@
 ## Title: LookingForBoost
 ## Notes: Find and offer dungeon boosts. Open with /lfb.
 ## Author: Kristyl
-## Version: 2.1.6
+## Version: 2.1.7
 ## SavedVariables: LookingForBoostDB
 
 Core.lua
