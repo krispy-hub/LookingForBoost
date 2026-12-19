@@ -1,8 +1,8 @@
--- LookingForBoost v2.0.6
+-- LookingForBoost v2.0.7
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.0.6"
+local VERSION = "2.0.7"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -631,6 +631,26 @@ local function buildFrame()
   bg:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 4)
   bg:SetColorTexture(0.145, 0.14, 0.135, 1)
   if frame.TitleText then frame.TitleText:SetText("LookingForBoost") end
+  frame:SetScale((DB().scale) or 0.85)
+  local grip = CreateFrame("Button", nil, frame)
+  grip:SetSize(20, 20)
+  grip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
+  grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+  grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+  grip:SetScript("OnMouseDown", function()
+    local startX = GetCursorPosition()
+    local startScale = frame:GetScale()
+    grip:SetScript("OnUpdate", function()
+      local x = GetCursorPosition()
+      local scale = startScale + (x - startX) / 900
+      if scale < 0.55 then scale = 0.55 end
+      if scale > 1.25 then scale = 1.25 end
+      frame:SetScale(scale)
+      DB().scale = scale
+    end)
+  end)
+  grip:SetScript("OnMouseUp", function() grip:SetScript("OnUpdate", nil) end)
   buildPrompt(); buildBooster(); buildBoostee()
   showPage("prompt")
   frame:Hide()
