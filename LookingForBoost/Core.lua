@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.8
+-- LookingForBoost v2.1.9
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.8"
+local VERSION = "2.1.9"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -466,7 +466,7 @@ local function buildBoostee()
   label(right, "Boosters For", 18, PALE, 24, -192)
   ui.eBannerName = label(right, "", 34, GOLD, 24, -214)
   ui.eBannerSub = label(right, "", 14, PALE, 24, -250)
-  label(right, "Boosters cannot see your name or message you. Nothing happens until you choose one.", 11, SOFT, 14, -272, "LEFT", 590)
+  label(right, "Boosters cannot see your name or message you. Nothing happens until you request a boost.", 11, SOFT, 14, -272, "LEFT", 590)
   local scroll = CreateFrame("ScrollFrame", nil, right, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", right, "TOPLEFT", 8, -294)
   scroll:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -30, 8)
@@ -486,7 +486,7 @@ local function buildBoostee()
     local timeL = label(card, "", 20, GOLD, 434, -18, "CENTER", 80)
     label(card, "avg. clear", 10, SOFT, 434, -46, "CENTER", 80)
     local notes = label(card, "", 12, PALE, 250, -72, "LEFT", 310)
-    local choose = redButton(card, "Choose", 104, 34, 460, -62)
+    local choose = redButton(card, "Request Boost", 104, 34, 460, -62)
     ui.cards[i] = {frame=card, portrait=portrait, name=name, online=online, lvl=lvl,
       stars=stars, spots=spotsL, price=price, time=timeL, notes=notes, choose=choose}
   end
@@ -568,7 +568,7 @@ RefreshAll = function()
         card.time:SetText(b.time ~= "" and (b.time .. " min") or "-")
         card.notes:SetText(b.notes or "")
         local key = b.name .. "|" .. viewed
-        card.choose:SetText(requested[key] and "Requested..." or "Choose")
+        card.choose:SetText(requested[key] and "Requested..." or "Request Boost")
         card.choose:SetScript("OnClick", function()
           requested[key] = true
           if C_Timer and C_Timer.After then
