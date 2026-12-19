@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.14
+-- LookingForBoost v2.1.15
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.14"
+local VERSION = "2.1.15"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -671,16 +671,19 @@ end
 
 -- sync
 local PREFIX, CHANNEL = "LFB1", "LookingForBoostSync"
+local syncSent, syncReceived = 0, 0
 local function clean(v) return string.gsub(v or "", "[|~;,]", " ") end
 function BroadcastSync(askOthers)
-  if not (C_ChatInfo and C_ChatInfo.SendAddonMessage and GetChannelName) then return end
+  if not GetChannelName then return end
+  local sendAddon = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage
+  if not sendAddon then return end
   local index = GetChannelName(CHANNEL)
   if not index or index == 0 then
     if JoinChannelByName then JoinChannelByName(CHANNEL) end
     index = GetChannelName(CHANNEL)
     if not index or index == 0 then return end
   end
-  local function send(msg) C_ChatInfo.SendAddonMessage(PREFIX, msg, "CHANNEL", index) end
+  local function send(msg) syncSent = syncSent + 1; sendAddon(PREFIX, msg, "CHANNEL", index) end
   if isListed() then
     local entries = {}
     for _, d in ipairs(DUNGEONS) do
@@ -729,6 +732,7 @@ local function split(text, sep)
   return out
 end
 local function handleSync(message, sender)
+  syncReceived = syncReceived + 1
   sender = string.match(sender, "^[^-]+") or sender
   if sender == (UnitName("player") or "") or sender == "" then return end
   local kind, now = string.sub(message, 1, 1), time()
@@ -818,7 +822,8 @@ SlashCmdList["LOOKINGFORBOOST"] = function(input)
     print("|cffffd100LookingForBoost debug:|r channel index " .. tostring(index) ..
       ", listed " .. tostring(isListed()) .. ", queued " .. tostring(isQueued()) ..
       ", remote boosters " .. tostring((function() local n=0 for _ in pairs(remoteBoosters) do n=n+1 end return n end)()) ..
-      ", remote queues " .. tostring((function() local n=0 for _ in pairs(remoteQueues) do n=n+1 end return n end)()))
+      ", remote queues " .. tostring((function() local n=0 for _ in pairs(remoteQueues) do n=n+1 end return n end)()) ..
+      ", sent " .. tostring(syncSent) .. ", received " .. tostring(syncReceived))
     BroadcastSync(true)
   elseif string.find(input, "sample", 1, true) then
     sampleMode = not sampleMode; f:Show(); showPage("boostee")
