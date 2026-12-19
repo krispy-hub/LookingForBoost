@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.25
+-- LookingForBoost v2.1.26
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.25"
+local VERSION = "2.1.26"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -884,10 +884,9 @@ if ChatFrame_AddMessageEventFilter then
 end
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
-events:RegisterEvent("GROUP_ROSTER_UPDATE")
-events:RegisterEvent("PARTY_MEMBERS_CHANGED")
-events:RegisterEvent("GROUP_JOINED")
-events:RegisterEvent("GROUP_LEFT")
+for _, ev in ipairs({"GROUP_ROSTER_UPDATE", "PARTY_MEMBERS_CHANGED", "GROUP_JOINED", "GROUP_LEFT"}) do
+  pcall(function() events:RegisterEvent(ev) end)
+end
 events:RegisterEvent("CHAT_MSG_ADDON")
 events:RegisterEvent("CHAT_MSG_CHANNEL")
 events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
