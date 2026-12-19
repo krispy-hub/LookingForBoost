@@ -1,8 +1,8 @@
--- LookingForBoost v2.0.8
+-- LookingForBoost v2.0.9
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.0.8"
+local VERSION = "2.0.9"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -321,7 +321,7 @@ local function refreshRows(rows, side)
             (e.time ~= "" and (" - " .. e.time .. " min") or "") .. " - 5-Man")
         else row.line2:SetText("5-Man") end
         row.wait:SetText("|cff33ff66*|r " .. queueCount(d.name) .. " waiting")
-        row.btn:SetText(e.enabled and "Boosting" or "Boost")
+        row.btn:SetText(e.enabled and "Stop Boosting" or "Boost")
         if row.frame.bg then
           if e.enabled then row.frame.bg:SetColorTexture(0.24, 0.20, 0.09, 1)
           else row.frame.bg:SetColorTexture(0.145, 0.14, 0.135, 1) end
@@ -336,7 +336,7 @@ local function refreshRows(rows, side)
       else
         row.line2:SetText("5-Man")
         row.wait:SetText("|cff33ff66*|r " .. #boostersFor(d.name) .. " listed")
-        row.btn:SetText(DB().boostee[d.name] and "Queued" or "Queue")
+        row.btn:SetText(DB().boostee[d.name] and "Leave Queue" or "Queue")
         if row.frame.bg then
           if DB().boostee[d.name] then row.frame.bg:SetColorTexture(0.24, 0.20, 0.09, 1)
           else row.frame.bg:SetColorTexture(0.145, 0.14, 0.135, 1) end
