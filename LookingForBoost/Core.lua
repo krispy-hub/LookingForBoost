@@ -1,8 +1,8 @@
--- LookingForBoost v2.0.9
+-- LookingForBoost v2.0.10
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.0.9"
+local VERSION = "2.0.10"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -295,7 +295,7 @@ local function buildList(page, side)
     local line1 = label(row, "", 12, PALE, 134, -30)
     local line2 = label(row, "", 12, SOFT, 134, -46)
     local wait = label(row, "", 13, GREEN, 330, -24, "RIGHT", 82)
-    local btn = redButton(row, side == "booster" and "Boost" or "Queue", 84, 30, 418, -17)
+    local btn = redButton(row, side == "booster" and "Boost" or "Queue", 122, 30, 380, -17)
     local click = CreateFrame("Button", nil, row)
     click:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0); click:SetSize(410, 64)
     rows[i] = {frame=row, art=art, name=name, line1=line1, line2=line2, wait=wait, btn=btn, click=click}
