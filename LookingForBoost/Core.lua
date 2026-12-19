@@ -1,8 +1,8 @@
--- LookingForBoost v2.0.3
+-- LookingForBoost v2.0.4
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.0.3"
+local VERSION = "2.0.4"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -118,7 +118,7 @@ local function panel(parent, x, y, w, h)
   f:SetSize(w,h); f:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
   local bg = tex(f, "BACKGROUND")
   bg:SetAllPoints(f)
-  bg:SetColorTexture(0.24, 0.18, 0.13, 1)
+  bg:SetColorTexture(0.19, 0.145, 0.105, 1)
   local edges = {{"TOPLEFT","TOPRIGHT",0,2},{"BOTTOMLEFT","BOTTOMRIGHT",0,2},
     {"TOPLEFT","BOTTOMLEFT",2,0},{"TOPRIGHT","BOTTOMRIGHT",2,0}}
   f.borders = {}
@@ -629,7 +629,7 @@ local function buildFrame()
   local bg = tex(frame, "BACKGROUND")
   bg:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -24)
   bg:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -4, 4)
-  bg:SetColorTexture(0.24, 0.18, 0.13, 1)
+  bg:SetColorTexture(0.19, 0.145, 0.105, 1)
   if frame.TitleText then frame.TitleText:SetText("LookingForBoost") end
   buildPrompt(); buildBooster(); buildBoostee()
   showPage("prompt")
