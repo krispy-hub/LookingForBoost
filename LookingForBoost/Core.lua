@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.5
+-- LookingForBoost v2.1.6
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.5"
+local VERSION = "2.1.6"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -401,9 +401,6 @@ local function refreshRows(rows, side)
 end
 
 local function header(page, title, tagline)
-  label(page, "LookingForBoost", 15, GOLD, 34, -28)
-  label(page, "v" .. VERSION .. " - WoW Forever", 11, SOFT, 34, -48)
-  label(page, "|cff33aaff*|r Connected", 11, SOFT, 34, -64)
   label(page, title, 34, GOLD, 150, -54, "CENTER", 340)
   goldRule(page, 190, -96, 260)
   label(page, tagline, 14, PALE, 110, -112, "CENTER", 420)
@@ -412,6 +409,7 @@ local function header(page, title, tagline)
   return tiles
 end
 local function footer(page, side)
+  label(page, "LookingForBoost v" .. VERSION .. " - WoW Forever - |cff33aaff*|r Connected", 10, SOFT, 34, -780)
   label(page, "LookingForBoost is free. Please tip your boosters!", 13, SOFT, 34, -800)
   local status = label(page, "", 13, PALE, 430, -800, "LEFT", 560)
   redButton(page, "Back", 110, 30, 1100, -794, function() showPage("prompt") end)
@@ -507,7 +505,7 @@ RefreshAll = function()
     setTile(ui.boosterTiles[1], "BOOSTEES QUEUED TOTAL", totalQueued(), "across all dungeons")
     setTile(ui.boosterTiles[2], string.upper(selected), queueCount(selected), "waiting now")
     setTile(ui.boosterTiles[3], "DUNGEONS BOOSTING", countBoosting(), isListed() and "Visible To Boostees" or "Not Visible Yet")
-    setTile(ui.boosterTiles[4], "REMAINING SPOTS AVAILABLE", spots(), "in your party")
+    setTile(ui.boosterTiles[4], "SPOTS AVAILABLE", spots(), "in your party")
     refreshRows(ui.boosterRows, "booster")
     local d = BY_NAME[selected]
     setArt(ui.banner, selected)
@@ -542,7 +540,7 @@ RefreshAll = function()
     setTile(ui.boosteeTiles[1], "BOOSTERS LISTED TOTAL", totalBoosters(), "across all dungeons")
     setTile(ui.boosteeTiles[2], string.upper(viewed), #boostersFor(viewed), "boosters available")
     setTile(ui.boosteeTiles[3], "DUNGEONS QUEUED", countQueued(), isQueued() and "In Queue" or "Not Queued Yet")
-    setTile(ui.boosteeTiles[4], "REMAINING SPOTS AVAILABLE", spots(), "in your party")
+    setTile(ui.boosteeTiles[4], "SPOTS AVAILABLE", spots(), "in your party")
     refreshRows(ui.boosteeRows, "boostee")
     local d = BY_NAME[viewed]
     setArt(ui.eBanner, viewed)
