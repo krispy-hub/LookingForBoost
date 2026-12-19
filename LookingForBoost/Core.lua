@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.28
+-- LookingForBoost v2.1.29
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.28"
+local VERSION = "2.1.29"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -394,6 +394,7 @@ local function refreshRows(rows, side)
           selected = d.name
           DB().booster[d.name].enabled = not DB().booster[d.name].enabled
           RefreshAll(); BroadcastSync(false)
+          if not DB().booster[d.name].enabled and SendSyncMessage then SendSyncMessage("Y|" .. d.name) end
         end)
       else
         row.line2:SetText("")
@@ -665,7 +666,9 @@ local function ShowRatingPrompt(booster, dungeon)
   if not ratingPopup then
     ratingPopup = panel(UIParent, 0, 0, 460, 250)
     ratingPopup:ClearAllPoints(); ratingPopup:SetPoint("CENTER", UIParent, "CENTER", 0, 160)
-    ratingPopup:SetFrameStrata("DIALOG"); ratingPopup:SetMovable(true); ratingPopup:EnableMouse(true)
+    ratingPopup:SetFrameStrata("FULLSCREEN_DIALOG"); ratingPopup:SetFrameLevel(110)
+    ratingPopup:SetMovable(true); ratingPopup:EnableMouse(true)
+    local rbg = tex(ratingPopup, "BACKGROUND", 0.145, 0.14, 0.135, 1); rbg:SetAllPoints(ratingPopup)
     ratingPopup:RegisterForDrag("LeftButton")
     ratingPopup:SetScript("OnDragStart", ratingPopup.StartMoving)
     ratingPopup:SetScript("OnDragStop", ratingPopup.StopMovingOrSizing)
@@ -674,6 +677,8 @@ local function ShowRatingPrompt(booster, dungeon)
     ratingPopup.stars = {}
     for i = 1, 5 do
       local btn = redButton(ratingPopup, i .. " *", 72, 42, 28 + (i-1)*82, -128, function()
+        if ratingPopup.done then return end
+        ratingPopup.done = true
         local b = ratingPopup.booster
         if b and b ~= myName() then
           DB().ratingsGiven[b] = {stars=i, dungeon=ratingPopup.dungeon, when=time()}
@@ -690,7 +695,7 @@ local function ShowRatingPrompt(booster, dungeon)
     label(ratingPopup, "1 is poor, 5 is great. One rating per run.", 12, SOFT, 0, -184, "CENTER", 460)
     redButton(ratingPopup, "Skip", 130, 34, 165, -206, function() ratingPopup:Hide() end)
   end
-  ratingPopup.booster, ratingPopup.dungeon = booster, dungeon
+  ratingPopup.booster, ratingPopup.dungeon, ratingPopup.done = booster, dungeon, false
   ratingPopup.text:SetText("How was your run with " .. booster ..
     " in " .. (dungeon or "the dungeon") .. "?")
   ratingPopup:Show()
@@ -700,6 +705,18 @@ end
 local PREFIX, CHANNEL = "LFB1", "lfbsync"
 local syncSent, syncReceived = 0, 0
 local function clean(v) return string.gsub(v or "", "[|~;,]", " ") end
+function SendSyncMessage(msg)
+  if not GetChannelName then return end
+  local index = GetChannelName(CHANNEL)
+  if not index or index == 0 then
+    if JoinChannelByName then JoinChannelByName(CHANNEL) end
+    index = GetChannelName(CHANNEL)
+    if not index or index == 0 then return end
+  end
+  local sendAddon = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage
+  if sendAddon then sendAddon(PREFIX, msg, "CHANNEL", index) end
+  if SendChatMessage then SendChatMessage(PREFIX .. ":" .. msg, "CHANNEL", nil, index) end
+end
 function BroadcastSync(askOthers)
   if not GetChannelName then return end
   local sendAddon = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage
@@ -786,6 +803,9 @@ local function handleSync(message, sender)
     remoteBoosters[sender] = remote
   elseif kind == "X" then
     remoteBoosters[sender] = nil
+  elseif kind == "Y" then
+    local r = remoteBoosters[sender]
+    if r then r.entries[split(message, "|")[2] or ""] = nil end
   elseif kind == "Q" then
     remoteQueues[sender] = {dungeons=split(split(message, "|")[2] or "", ","), expiry=now+75}
   elseif message == "PING" then
