@@ -1,8 +1,8 @@
--- LookingForBoost v2.0.7
+-- LookingForBoost v2.0.8
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.0.7"
+local VERSION = "2.0.8"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -117,6 +117,7 @@ local function panel(parent, x, y, w, h)
   local f = CreateFrame("Frame", nil, parent)
   f:SetSize(w,h); f:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
   local bg = tex(f, "BACKGROUND")
+  f.bg = bg
   bg:SetAllPoints(f)
   bg:SetColorTexture(0.145, 0.14, 0.135, 1)
   local edges = {{"TOPLEFT","TOPRIGHT",0,2},{"BOTTOMLEFT","BOTTOMRIGHT",0,2},
@@ -321,7 +322,11 @@ local function refreshRows(rows, side)
         else row.line2:SetText("5-Man") end
         row.wait:SetText("|cff33ff66*|r " .. queueCount(d.name) .. " waiting")
         row.btn:SetText(e.enabled and "Boosting" or "Boost")
-        setBorder(row.frame, d.name == selected and GOLD or BRONZE)
+        if row.frame.bg then
+          if e.enabled then row.frame.bg:SetColorTexture(0.24, 0.20, 0.09, 1)
+          else row.frame.bg:SetColorTexture(0.145, 0.14, 0.135, 1) end
+        end
+        setBorder(row.frame, (e.enabled or d.name == selected) and GOLD or BRONZE)
         row.click:SetScript("OnClick", function() selected = d.name; RefreshAll() end)
         row.btn:SetScript("OnClick", function()
           selected = d.name
@@ -332,7 +337,11 @@ local function refreshRows(rows, side)
         row.line2:SetText("5-Man")
         row.wait:SetText("|cff33ff66*|r " .. #boostersFor(d.name) .. " listed")
         row.btn:SetText(DB().boostee[d.name] and "Queued" or "Queue")
-        setBorder(row.frame, d.name == viewed and GOLD or BRONZE)
+        if row.frame.bg then
+          if DB().boostee[d.name] then row.frame.bg:SetColorTexture(0.24, 0.20, 0.09, 1)
+          else row.frame.bg:SetColorTexture(0.145, 0.14, 0.135, 1) end
+        end
+        setBorder(row.frame, (DB().boostee[d.name] or d.name == viewed) and GOLD or BRONZE)
         row.click:SetScript("OnClick", function() viewed = d.name; RefreshAll() end)
         row.btn:SetScript("OnClick", function()
           viewed = d.name
