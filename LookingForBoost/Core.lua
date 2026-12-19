@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.30
+-- LookingForBoost v2.1.31
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.30"
+local VERSION = "2.1.31"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -705,6 +705,7 @@ end
 -- sync
 local PREFIX, CHANNEL = "LFB1", "lfbsync"
 local syncSent, syncReceived = 0, 0
+local delistedAt = {}
 local function clean(v) return string.gsub(v or "", "[|~;,]", " ") end
 function SendSyncMessage(msg)
   if not GetChannelName then return end
@@ -786,6 +787,7 @@ local function handleSync(message, sender)
   if sender == "" or sender == me or string.sub(sender, 1, string.len(me) + 1) == me .. " " then return end
   local kind, now = string.sub(message, 1, 1), time()
   if kind == "L" then
+    if delistedAt[sender] and now - delistedAt[sender] < 10 then return end
     local f = split(message, "|")
     local remote = {level=tonumber(f[2]) or 60, class=f[3] or "", partySize=tonumber(f[4]) or 1,
       current=f[5] ~= "" and f[5] or nil, entries={}, expiry=now+75}
@@ -805,6 +807,7 @@ local function handleSync(message, sender)
     remoteBoosters[sender] = remote
   elseif kind == "X" then
     remoteBoosters[sender] = nil
+    delistedAt[sender] = now
   elseif kind == "Y" then
     local r = remoteBoosters[sender]
     if r then r.entries[split(message, "|")[2] or ""] = nil end
@@ -880,6 +883,12 @@ SlashCmdList["LOOKINGFORBOOST"] = function(input)
       ", remote boosters " .. tostring((function() local n=0 for _ in pairs(remoteBoosters) do n=n+1 end return n end)()) ..
       ", remote queues " .. tostring((function() local n=0 for _ in pairs(remoteQueues) do n=n+1 end return n end)()) ..
       ", sent " .. tostring(syncSent) .. ", received " .. tostring(syncReceived))
+    for name, r in pairs(remoteBoosters) do
+      local ds = {}
+      for dn in pairs(r.entries) do table.insert(ds, dn) end
+      print("|cffffd100LookingForBoost debug:|r remote booster " .. name .. " party " ..
+        tostring(r.partySize) .. " dungeons " .. table.concat(ds, ", "))
+    end
     BroadcastSync(true)
   elseif string.find(input, "sample", 1, true) then
     sampleMode = not sampleMode; f:Show(); showPage("boostee")
