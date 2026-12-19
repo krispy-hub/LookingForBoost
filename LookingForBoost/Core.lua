@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.16
+-- LookingForBoost v2.1.17
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.16"
+local VERSION = "2.1.17"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -686,7 +686,7 @@ function BroadcastSync(askOthers)
   local function send(msg)
     syncSent = syncSent + 1
     sendAddon(PREFIX, msg, "CHANNEL", index)
-    sendAddon(PREFIX, msg, "CHANNEL", CHANNEL)
+    if SendChatMessage then SendChatMessage(PREFIX .. ":" .. msg, "CHANNEL", nil, index) end
   end
   if isListed() then
     local entries = {}
@@ -851,10 +851,17 @@ ticker:SetScript("OnUpdate", function(_, e)
 end)
 
 local lastGroup = 1
+if ChatFrame_AddMessageEventFilter then
+  ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", function(_, _, text)
+    if text and string.sub(text, 1, 5) == "LFB1:" then return true end
+    return false
+  end)
+end
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
 events:RegisterEvent("CHAT_MSG_ADDON")
+events:RegisterEvent("CHAT_MSG_CHANNEL")
 events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
   if event == "ADDON_LOADED" and a1 == ADDON_NAME then
     DB(); lastGroup = partySize()
@@ -874,6 +881,9 @@ events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
     print("|cffffd100LookingForBoost:|r v" .. VERSION .. " loaded. Type /lfb to open.")
   elseif event == "CHAT_MSG_ADDON" then
     if a1 == PREFIX and a2 and sender then handleSync(a2, sender) end
+  elseif event == "CHAT_MSG_CHANNEL" then
+    local body = a1 and string.match(a1, "^LFB1:(.*)$")
+    if body and sender then handleSync(body, sender) end
   elseif event == "GROUP_ROSTER_UPDATE" then
     local size = partySize()
     local run = DB().run
