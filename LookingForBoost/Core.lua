@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.3
+-- LookingForBoost v2.1.4
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.3"
+local VERSION = "2.1.4"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -278,10 +278,10 @@ local function buildPrompt()
 end
 
 local function statTile(parent, x, title)
-  local t = panel(parent, x, -86, 168, 74)
+  local t = panel(parent, x, -62, 168, 68)
   local ttl = label(t, title, 10, SOFT, 12, -10, "LEFT", 150)
-  local val = label(t, "0", 30, GOLD, 12, -26)
-  local sub = label(t, "", 11, SOFT, 12, -58)
+  local val = label(t, "0", 26, GOLD, 12, -24)
+  local sub = label(t, "", 11, SOFT, 12, -52)
   return {title=ttl, value=val, sub=sub}
 end
 
@@ -306,7 +306,7 @@ local function sortedDungeons()
 end
 
 local function buildList(page, side)
-  local listPanel = panel(page, 28, -178, 552, 598)
+  local listPanel = panel(page, 28, -140, 552, 636)
   -- filter bar
   local modes = {"All Dungeons", "New Dungeons", "Classic Dungeons"}
   local filterBtn = redButton(listPanel, filterMode, 140, 28, 10, -10, function(self)
@@ -404,9 +404,9 @@ local function header(page, title, tagline)
   label(page, "LookingForBoost", 15, GOLD, 34, -28)
   label(page, "v" .. VERSION .. " - WoW Forever", 11, SOFT, 34, -48)
   label(page, "|cff33aaff*|r Connected", 11, SOFT, 34, -64)
-  label(page, title, 42, GOLD, 150, -70)
-  goldRule(page, 190, -122, 260)
-  label(page, tagline, 15, PALE, 150, -142)
+  label(page, title, 34, GOLD, 150, -54)
+  goldRule(page, 190, -96, 260)
+  label(page, tagline, 14, PALE, 150, -112)
   local tiles = {}
   for i = 1, 4 do tiles[i] = statTile(page, 536 + (i-1)*176, "") end
   return tiles
@@ -422,7 +422,7 @@ local function buildBooster()
   local page = CreateFrame("Frame", nil, frame); page:SetAllPoints(frame); pages.booster = page
   ui.boosterTiles = header(page, "Booster Board", "Find a group - Book a boost - Get carried")
   ui.boosterRows = buildList(page, "booster")
-  local right = panel(page, 596, -178, 616, 598)
+  local right = panel(page, 596, -140, 616, 636)
   ui.banner = artTex(right, selected, 10, -10, 596, 252)
   local shade = tex(right, "BORDER", 0,0,0,0.55); shade:SetSize(596,74); shade:SetPoint("TOPLEFT", right, "TOPLEFT", 10, -188)
   ui.bannerWait = label(right, "", 13, GREEN, 420, -24, "RIGHT", 170)
@@ -454,7 +454,6 @@ local function buildBooster()
   ui.notesBox = editBox(right, 10, -398, 596, 118, true, 200)
   ui.notesBox:SetScript("OnTextChanged", function(self) DB().booster[selected].notes = self:GetText() end)
   ui.boostState = label(right, "", 14, GREEN, 14, -534)
-  redButton(right, "Preview Listing", 150, 34, 456, -548, function() viewed = selected; showPage("boostee") end)
   ui.boosterStatus = footer(page, "booster")
 end
 
@@ -462,7 +461,7 @@ local function buildBoostee()
   local page = CreateFrame("Frame", nil, frame); page:SetAllPoints(frame); pages.boostee = page
   ui.boosteeTiles = header(page, "Dungeon List", "Find a booster - Queue for a dungeon - Get carried")
   ui.boosteeRows = buildList(page, "boostee")
-  local right = panel(page, 596, -178, 616, 598)
+  local right = panel(page, 596, -140, 616, 636)
   ui.eBanner = artTex(right, viewed, 10, -10, 596, 252)
   local shade = tex(right, "BORDER", 0,0,0,0.55); shade:SetSize(596,84); shade:SetPoint("TOPLEFT", right, "TOPLEFT", 10, -178)
   ui.eBannerWait = label(right, "", 13, GREEN, 400, -24, "RIGHT", 190)
