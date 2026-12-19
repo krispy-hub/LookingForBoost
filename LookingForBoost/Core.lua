@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.13
+-- LookingForBoost v2.1.14
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.13"
+local VERSION = "2.1.14"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -691,8 +691,16 @@ function BroadcastSync(askOthers)
     end
     local current = ""
     if IsInInstance and IsInInstance() and GetInstanceInfo then current = GetInstanceInfo() or "" end
-    send("L|" .. (UnitLevel("player") or 60) .. "|" .. (UnitClass("player") or "") ..
-      "|" .. partySize() .. "|" .. clean(current) .. "|" .. table.concat(entries, ";"))
+    local head = "L|" .. (UnitLevel("player") or 60) .. "|" .. (UnitClass("player") or "") ..
+      "|" .. partySize() .. "|" .. clean(current) .. "|"
+    local chunk = ""
+    for _, entry in ipairs(entries) do
+      if chunk ~= "" and string.len(head) + string.len(chunk) + string.len(entry) + 1 > 230 then
+        send(head .. chunk); chunk = entry
+      elseif chunk == "" then chunk = entry
+      else chunk = chunk .. ";" .. entry end
+    end
+    if chunk ~= "" then send(head .. chunk) end
   end
   if isQueued() then
     local q = {}
@@ -732,6 +740,12 @@ local function handleSync(message, sender)
       local p = split(entryText, "~")
       if p[1] and p[1] ~= "" then
         remote.entries[p[1]] = {gold=p[2] or "", time=p[4] or "", notes=p[5] or ""}
+      end
+    end
+    local old = remoteBoosters[sender]
+    if old and old.expiry >= now then
+      for k, v in pairs(old.entries) do
+        if not remote.entries[k] then remote.entries[k] = v end
       end
     end
     remoteBoosters[sender] = remote
