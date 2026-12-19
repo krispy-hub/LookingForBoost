@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.15
+-- LookingForBoost v2.1.16
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.15"
+local VERSION = "2.1.16"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -683,7 +683,11 @@ function BroadcastSync(askOthers)
     index = GetChannelName(CHANNEL)
     if not index or index == 0 then return end
   end
-  local function send(msg) syncSent = syncSent + 1; sendAddon(PREFIX, msg, "CHANNEL", index) end
+  local function send(msg)
+    syncSent = syncSent + 1
+    sendAddon(PREFIX, msg, "CHANNEL", index)
+    sendAddon(PREFIX, msg, "CHANNEL", CHANNEL)
+  end
   if isListed() then
     local entries = {}
     for _, d in ipairs(DUNGEONS) do
