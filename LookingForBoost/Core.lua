@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.19
+-- LookingForBoost v2.1.20
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.19"
+local VERSION = "2.1.20"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -614,7 +614,14 @@ function ShowInviteRequest(requester, dungeon, isPreview)
     popup.accept:SetSize(150, 38); popup.accept:SetPoint("BOTTOMLEFT", popup, "BOTTOMLEFT", 36, 24)
     popup.accept:SetText("Invite")
     popup.accept:SetAttribute("type", "macro")
-    popup.accept:SetScript("PostClick", function() popup:Hide() end)
+    popup.accept:RegisterForClicks("AnyUp", "AnyDown")
+    popup.accept:SetScript("PostClick", function()
+      if not popup.isPreview then
+        if C_PartyInfo and C_PartyInfo.InviteUnit then C_PartyInfo.InviteUnit(popup.requester)
+        elseif InviteUnit then InviteUnit(popup.requester) end
+      end
+      popup:Hide()
+    end)
     popup.decline = redButton(popup, "Decline", 150, 38, 234, -168, function()
       if not popup.isPreview and C_ChatInfo and C_ChatInfo.SendAddonMessage then
         C_ChatInfo.SendAddonMessage("LFB1", "D|" .. popup.dungeon, "WHISPER", popup.requester)
