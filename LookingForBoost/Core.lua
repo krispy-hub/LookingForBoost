@@ -1,8 +1,8 @@
--- LookingForBoost v2.0.11
+-- LookingForBoost v2.1.0
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.0.11"
+local VERSION = "2.1.0"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -58,6 +58,8 @@ local function DB()
   LookingForBoostDB = LookingForBoostDB or {}
   local db = LookingForBoostDB
   db.booster, db.boostee = db.booster or {}, db.boostee or {}
+  db.ratingsGiven = db.ratingsGiven or {}
+  db.ratingsSeen = db.ratingsSeen or {}
   for _, d in ipairs(DUNGEONS) do
     db.booster[d.name] = db.booster[d.name] or {enabled=false, gold="", time="", notes=""}
     if db.boostee[d.name] == nil then db.boostee[d.name] = false end
@@ -70,6 +72,48 @@ local function countBoosting() local n=0 for _,d in ipairs(DUNGEONS) do if DB().
 local function countQueued() local n=0 for _,d in ipairs(DUNGEONS) do if DB().boostee[d.name] then n=n+1 end end return n end
 local function isListed() return countBoosting() > 0 end
 local function isQueued() return countQueued() > 0 end
+local function myName() return UnitName("player") or "" end
+local function shortName(name) return string.match(name or "", "^[^-]+") or name or "" end
+local function inGroup(name)
+  name = shortName(name)
+  for i = 1, 4 do
+    if shortName(UnitName("party" .. i) or "") == name and name ~= "" then return true end
+  end
+  for i = 1, 40 do
+    if shortName(UnitName("raid" .. i) or "") == name and name ~= "" then return true end
+  end
+  return false
+end
+-- Ratings are capped: only the most recent rating from each rater counts
+-- for a given booster, so repeat runs (or an alt) cannot stack stars.
+local function recordRatingSeen(booster, rater, stars, when)
+  booster, rater = shortName(booster), shortName(rater)
+  stars = tonumber(stars)
+  if booster == "" or rater == "" or booster == rater then return end
+  if not stars or stars < 1 or stars > 5 then return end
+  when = tonumber(when) or time()
+  local db = DB()
+  db.ratingsSeen[booster] = db.ratingsSeen[booster] or {}
+  local old = db.ratingsSeen[booster][rater]
+  if not old or when >= (old.when or 0) then
+    db.ratingsSeen[booster][rater] = {stars=stars, when=when}
+  end
+end
+local function ratingFor(name)
+  name = shortName(name)
+  local db = DB()
+  local byRater = {}
+  for rater, r in pairs(db.ratingsSeen[name] or {}) do byRater[rater] = r end
+  local mine = db.ratingsGiven[name]
+  if mine and name ~= myName() then
+    local old = byRater[myName()]
+    if not old or (mine.when or 0) >= (old.when or 0) then byRater[myName()] = mine end
+  end
+  local total, count = 0, 0
+  for _, r in pairs(byRater) do total = total + (r.stars or 0); count = count + 1 end
+  if count == 0 then return nil, 0 end
+  return total / count, count
+end
 
 local function queueCount(name)
   local n = (isQueued() and DB().boostee[name]) and 1 or 0
@@ -92,15 +136,18 @@ local function boostersFor(name)
   end
   if isListed() and DB().booster[name].enabled then
     local e = DB().booster[name]
+    local avg, count = ratingFor(myName())
     table.insert(list, 1, {name=UnitName("player") or "You", level=UnitLevel("player") or 60,
       class=UnitClass("player") or "", gold=e.gold, time=e.time, notes=e.notes,
-      partySize=partySize(), isSelf=true})
+      partySize=partySize(), isSelf=true, rating=avg, ratingCount=count})
   end
   for sender, r in pairs(remoteBoosters) do
     if r.expiry >= now and r.entries[name] and r.partySize < 5 then
       local e = r.entries[name]
+      local avg, count = ratingFor(sender)
       table.insert(list, {name=sender, level=r.level, class=r.class, gold=e.gold,
-        time=e.time, notes=e.notes, partySize=r.partySize, current=r.current})
+        time=e.time, notes=e.notes, partySize=r.partySize, current=r.current,
+        rating=avg, ratingCount=count})
     end
   end
   return list
@@ -399,8 +446,8 @@ local function buildBooster()
   label(groupTile, "5-Man", 22, GOLD, 12, -30)
   ui.spotsLabel = label(groupTile, "", 12, GREEN, 12, -60)
   local ratingTile = infoTile(466, "BOOSTER RATING")
-  label(ratingTile, "No ratings yet", 15, GOLD, 12, -34)
-  label(ratingTile, "shown after 3", 10, SOFT, 12, -58)
+  ui.ratingValue = label(ratingTile, "No ratings yet", 15, GOLD, 12, -34)
+  ui.ratingSub = label(ratingTile, "shown after 3", 10, SOFT, 12, -58)
   ui.goldBox:SetScript("OnTextChanged", function(self) DB().booster[selected].gold = self:GetText() end)
   ui.timeBox:SetScript("OnTextChanged", function(self) DB().booster[selected].time = self:GetText() end)
   label(right, "BOOST NOTES", 16, GOLD, 14, -372)
@@ -469,6 +516,19 @@ RefreshAll = function()
     ui.bannerSub:SetText(d.zone .. " - Dungeon - Lvl " .. d.lo .. " - " .. d.hi)
     ui.bannerWait:SetText("|cff33ff66*|r " .. queueCount(selected) .. " waiting now")
     ui.spotsLabel:SetText(spots() .. " spots left")
+    if ui.ratingValue then
+      local avg, count = ratingFor(myName())
+      if count >= 3 then
+        ui.ratingValue:SetText(string.format("%.1f stars", avg))
+        ui.ratingSub:SetText(count .. " ratings")
+      elseif count > 0 then
+        ui.ratingValue:SetText("No ratings yet")
+        ui.ratingSub:SetText(count .. " rating(s), shown after 3")
+      else
+        ui.ratingValue:SetText("No ratings yet")
+        ui.ratingSub:SetText("shown after 3")
+      end
+    end
     if not ui.goldBox:HasFocus() then ui.goldBox:SetText(DB().booster[selected].gold) end
     if not ui.timeBox:HasFocus() then ui.timeBox:SetText(DB().booster[selected].time) end
     if not ui.notesBox:HasFocus() then ui.notesBox:SetText(DB().booster[selected].notes) end
@@ -520,6 +580,10 @@ RefreshAll = function()
           if b.isSelf or sampleMode then
             ShowInviteRequest(UnitName("player") or "Boostee", viewed, true)
           elseif C_ChatInfo and C_ChatInfo.SendAddonMessage then
+            if shortName(b.name) ~= myName() then
+              DB().run = {booster=shortName(b.name), dungeon=viewed,
+                joined=inGroup(b.name), at=time()}
+            end
             C_ChatInfo.SendAddonMessage("LFB1", "R|" .. viewed, "WHISPER", b.name)
           end
           ui.boosteeStatus:SetText("Invite requested from " .. b.name .. " for " .. viewed .. ".")
@@ -565,6 +629,45 @@ function ShowInviteRequest(requester, dungeon, isPreview)
   popup:Show()
 end
 
+-- rating prompt, shown after leaving the booster's party
+local ratingPopup = nil
+local function ShowRatingPrompt(booster, dungeon)
+  booster = shortName(booster)
+  if booster == "" or booster == myName() then return end
+  if not ratingPopup then
+    ratingPopup = panel(UIParent, 0, 0, 460, 250)
+    ratingPopup:ClearAllPoints(); ratingPopup:SetPoint("CENTER", UIParent, "CENTER", 0, 160)
+    ratingPopup:SetFrameStrata("DIALOG"); ratingPopup:SetMovable(true); ratingPopup:EnableMouse(true)
+    ratingPopup:RegisterForDrag("LeftButton")
+    ratingPopup:SetScript("OnDragStart", ratingPopup.StartMoving)
+    ratingPopup:SetScript("OnDragStop", ratingPopup.StopMovingOrSizing)
+    label(ratingPopup, "Rate Your Booster", 22, GOLD, 0, -20, "CENTER", 460)
+    ratingPopup.text = label(ratingPopup, "", 15, PALE, 24, -62, "CENTER", 412)
+    ratingPopup.stars = {}
+    for i = 1, 5 do
+      local btn = redButton(ratingPopup, i .. " *", 72, 42, 28 + (i-1)*82, -128, function()
+        local b = ratingPopup.booster
+        if b and b ~= myName() then
+          DB().ratingsGiven[b] = {stars=i, dungeon=ratingPopup.dungeon, when=time()}
+          recordRatingSeen(b, myName(), i, time())
+          print("|cffffd100LookingForBoost:|r You rated " .. b .. " " .. i ..
+            " star(s). Only your most recent rating counts.")
+          if BroadcastSync then BroadcastSync(false) end
+          if frame and frame:IsShown() then RefreshAll() end
+        end
+        ratingPopup:Hide()
+      end)
+      ratingPopup.stars[i] = btn
+    end
+    label(ratingPopup, "1 is poor, 5 is great. One rating per run.", 12, SOFT, 0, -184, "CENTER", 460)
+    redButton(ratingPopup, "Skip", 130, 34, 165, -206, function() ratingPopup:Hide() end)
+  end
+  ratingPopup.booster, ratingPopup.dungeon = booster, dungeon
+  ratingPopup.text:SetText("How was your run with " .. booster ..
+    " in " .. (dungeon or "the dungeon") .. "?")
+  ratingPopup:Show()
+end
+
 -- sync
 local PREFIX, CHANNEL = "LFB1", "LookingForBoostSync"
 local function clean(v) return string.gsub(v or "", "[|~;,]", " ") end
@@ -591,6 +694,20 @@ function BroadcastSync(askOthers)
     for _, d in ipairs(DUNGEONS) do if DB().boostee[d.name] then table.insert(q, d.name) end end
     send("Q|" .. table.concat(q, ","))
   end
+  local ratingEntries = {}
+  for booster, r in pairs(DB().ratingsGiven) do
+    if shortName(booster) ~= myName() then
+      table.insert(ratingEntries, clean(booster) .. "~" .. (r.stars or 0) .. "~" .. (r.when or 0))
+    end
+  end
+  local chunk = ""
+  for _, entry in ipairs(ratingEntries) do
+    if chunk ~= "" and string.len(chunk) + string.len(entry) + 1 > 230 then
+      send("S|" .. chunk); chunk = entry
+    elseif chunk == "" then chunk = entry
+    else chunk = chunk .. ";" .. entry end
+  end
+  if chunk ~= "" then send("S|" .. chunk) end
   if askOthers then send("PING") end
 end
 local function split(text, sep)
@@ -619,7 +736,13 @@ local function handleSync(message, sender)
     BroadcastSync(false); return
   elseif kind == "R" then
     ShowInviteRequest(sender, split(message, "|")[2] or "", false); return
+  elseif kind == "S" then
+    for _, entryText in ipairs(split(split(message, "|")[2] or "", ";")) do
+      local p = split(entryText, "~")
+      if p[1] then recordRatingSeen(p[1], sender, p[2], p[3]) end
+    end
   elseif kind == "D" then
+    if DB().run and DB().run.booster == sender then DB().run = nil end
     for key in pairs(requested) do
       if string.find(key, sender, 1, true) == 1 then requested[key] = nil end
     end
@@ -684,7 +807,10 @@ local ticker = CreateFrame("Frame")
 ticker:SetScript("OnUpdate", function(_, e)
   elapsed = elapsed + e
   if elapsed >= 20 then
-    elapsed = 0; BroadcastSync(false)
+    elapsed = 0
+    local run = DB().run
+    if run and not run.joined and run.at and time() - run.at > 600 then DB().run = nil end
+    BroadcastSync(false)
     if frame and frame:IsShown() then RefreshAll() end
   end
 end)
@@ -701,12 +827,36 @@ events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
       C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
     end
     if JoinChannelByName then JoinChannelByName(CHANNEL) end
+    local run = DB().run
+    if run and run.joined and not inGroup(run.booster) then
+      local booster, dungeon = run.booster, run.dungeon
+      DB().run = nil
+      ShowRatingPrompt(booster, dungeon)
+    elseif run and not run.joined and run.at and time() - run.at > 600 then
+      DB().run = nil
+    end
     BroadcastSync(true)
     print("|cffffd100LookingForBoost:|r v" .. VERSION .. " loaded. Type /lfb to open.")
   elseif event == "CHAT_MSG_ADDON" then
     if a1 == PREFIX and a2 and sender then handleSync(a2, sender) end
   elseif event == "GROUP_ROSTER_UPDATE" then
     local size = partySize()
+    local run = DB().run
+    if run then
+      if not run.joined then
+        if size > 1 and inGroup(run.booster) then
+          run.joined = true
+          print("|cffffd100LookingForBoost:|r You joined " .. run.booster ..
+            "'s party. You can rate them after the run.")
+        elseif size > 1 and lastGroup <= 1 then
+          DB().run = nil
+        end
+      elseif size <= 1 or not inGroup(run.booster) then
+        local booster, dungeon = run.booster, run.dungeon
+        DB().run = nil
+        ShowRatingPrompt(booster, dungeon)
+      end
+    end
     if isQueued() and size > lastGroup and size > 1 then
       for _, d in ipairs(DUNGEONS) do DB().boostee[d.name] = false end
       requested = {}

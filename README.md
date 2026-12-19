@@ -26,3 +26,10 @@ Copy the inner `LookingForBoost` folder (the one containing
 `LookingForBoost.toc` and `Core.lua`) into your WoW
 `Interface/AddOns` folder. Do not copy the repository folder
 itself. Then log in or type `/reload`.
+
+## Ratings
+
+- Only a boostee who chose a booster and joined their party can rate them.
+- The rating prompt appears after leaving the party, 1 to 5 stars or Skip.
+- Only the most recent rating from each person counts for a booster, so repeat runs cannot stack stars.
+- Ratings show on booster cards after 3 ratings.
