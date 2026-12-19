@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.20
+-- LookingForBoost v2.1.21
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.20"
+local VERSION = "2.1.21"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -602,14 +602,18 @@ end
 local popup = nil
 function ShowInviteRequest(requester, dungeon, isPreview)
   if not popup then
-    popup = panel(UIParent, 0, 0, 420, 230)
+    popup = panel(UIParent, 0, 0, 440, 250)
     popup:ClearAllPoints(); popup:SetPoint("CENTER", UIParent, "CENTER", 0, 180)
-    popup:SetFrameStrata("DIALOG"); popup:SetMovable(true); popup:EnableMouse(true)
+    popup:SetFrameStrata("FULLSCREEN_DIALOG"); popup:SetFrameLevel(100)
+    popup:SetMovable(true); popup:EnableMouse(true)
+    local bg = tex(popup, "BACKGROUND", 0.145, 0.14, 0.135, 1)
+    bg:SetAllPoints(popup)
+    goldRule(popup, 120, -52, 200)
     popup:RegisterForDrag("LeftButton")
     popup:SetScript("OnDragStart", popup.StartMoving)
     popup:SetScript("OnDragStop", popup.StopMovingOrSizing)
-    label(popup, "LookingForBoost", 20, GOLD, 0, -18, "CENTER", 420)
-    popup.text = label(popup, "", 15, PALE, 24, -58, "CENTER", 372)
+    label(popup, "Boost Request", 24, GOLD, 0, -18, "CENTER", 440)
+    popup.text = label(popup, "", 16, PALE, 24, -72, "CENTER", 392)
     popup.accept = CreateFrame("Button", nil, popup, "UIPanelButtonTemplate,SecureActionButtonTemplate")
     popup.accept:SetSize(150, 38); popup.accept:SetPoint("BOTTOMLEFT", popup, "BOTTOMLEFT", 36, 24)
     popup.accept:SetText("Invite")
