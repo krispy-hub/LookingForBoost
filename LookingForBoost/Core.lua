@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.1
+-- LookingForBoost v2.1.2
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.1"
+local VERSION = "2.1.2"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -442,9 +442,9 @@ local function buildBooster()
   ui.timeBox = editBox(timeTile, 10, -30, 86, 32, false, 8)
   label(timeTile, "min", 14, GOLD, 104, -38)
   label(timeTile, "avg. clear", 10, SOFT, 12, -64)
-  local groupTile = infoTile(314, "GROUP SIZE")
-  label(groupTile, "5-Man", 22, GOLD, 12, -30)
-  ui.spotsLabel = label(groupTile, "", 12, GREEN, 12, -60)
+  local groupTile = infoTile(314, "SPOTS LEFT")
+  ui.spotsValue = label(groupTile, "", 26, GOLD, 12, -28)
+  ui.spotsLabel = label(groupTile, "in your party", 12, GREEN, 12, -60)
   local ratingTile = infoTile(466, "BOOSTER RATING")
   ui.ratingValue = label(ratingTile, "No ratings yet", 15, GOLD, 12, -34)
   ui.ratingSub = label(ratingTile, "shown after 3", 10, SOFT, 12, -58)
@@ -515,7 +515,7 @@ RefreshAll = function()
     ui.bannerName:SetText(d.name)
     ui.bannerSub:SetText(d.zone .. " - Dungeon - Lvl " .. d.lo .. " - " .. d.hi)
     ui.bannerWait:SetText("|cff33ff66*|r " .. queueCount(selected) .. " waiting now")
-    ui.spotsLabel:SetText(spots() .. " spots left")
+    if ui.spotsValue then ui.spotsValue:SetText(spots()) end
     if ui.ratingValue then
       local avg, count = ratingFor(myName())
       if count >= 3 then
