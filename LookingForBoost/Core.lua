@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.2
+-- LookingForBoost v2.1.3
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.2"
+local VERSION = "2.1.3"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -454,7 +454,7 @@ local function buildBooster()
   ui.notesBox = editBox(right, 10, -398, 596, 118, true, 200)
   ui.notesBox:SetScript("OnTextChanged", function(self) DB().booster[selected].notes = self:GetText() end)
   ui.boostState = label(right, "", 14, GREEN, 14, -534)
-  redButton(right, "Details", 130, 34, 476, -548, function() RefreshAll() end)
+  redButton(right, "Preview Listing", 150, 34, 456, -548, function() viewed = selected; showPage("boostee") end)
   ui.boosterStatus = footer(page, "booster")
 end
 
