@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.29
+-- LookingForBoost v2.1.30
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.29"
+local VERSION = "2.1.30"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -679,6 +679,7 @@ local function ShowRatingPrompt(booster, dungeon)
       local btn = redButton(ratingPopup, i .. " *", 72, 42, 28 + (i-1)*82, -128, function()
         if ratingPopup.done then return end
         ratingPopup.done = true
+        ratingPopup:Hide()
         local b = ratingPopup.booster
         if b and b ~= myName() then
           DB().ratingsGiven[b] = {stars=i, dungeon=ratingPopup.dungeon, when=time()}
@@ -795,7 +796,8 @@ local function handleSync(message, sender)
       end
     end
     local old = remoteBoosters[sender]
-    if old and old.expiry >= now then
+    remote.seenAt = now
+    if old and old.expiry >= now and old.seenAt and now - old.seenAt <= 3 then
       for k, v in pairs(old.entries) do
         if not remote.entries[k] then remote.entries[k] = v end
       end
