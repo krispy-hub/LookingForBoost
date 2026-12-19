@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.31
+-- LookingForBoost v2.1.32
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.31"
+local VERSION = "2.1.32"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -787,7 +787,6 @@ local function handleSync(message, sender)
   if sender == "" or sender == me or string.sub(sender, 1, string.len(me) + 1) == me .. " " then return end
   local kind, now = string.sub(message, 1, 1), time()
   if kind == "L" then
-    if delistedAt[sender] and now - delistedAt[sender] < 10 then return end
     local f = split(message, "|")
     local remote = {level=tonumber(f[2]) or 60, class=f[3] or "", partySize=tonumber(f[4]) or 1,
       current=f[5] ~= "" and f[5] or nil, entries={}, expiry=now+75}
