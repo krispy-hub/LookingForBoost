@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.11
+-- LookingForBoost v2.1.12
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.11"
+local VERSION = "2.1.12"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -675,7 +675,11 @@ local function clean(v) return string.gsub(v or "", "[|~;,]", " ") end
 function BroadcastSync(askOthers)
   if not (C_ChatInfo and C_ChatInfo.SendAddonMessage and GetChannelName) then return end
   local index = GetChannelName(CHANNEL)
-  if not index or index == 0 then return end
+  if not index or index == 0 then
+    if JoinChannelByName then JoinChannelByName(CHANNEL) end
+    index = GetChannelName(CHANNEL)
+    if not index or index == 0 then return end
+  end
   local function send(msg) C_ChatInfo.SendAddonMessage(PREFIX, msg, "CHANNEL", index) end
   if isListed() then
     local entries = {}
