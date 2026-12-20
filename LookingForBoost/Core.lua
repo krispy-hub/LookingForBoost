@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.33
+-- LookingForBoost v2.1.34
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.33"
+local VERSION = "2.1.34"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -875,6 +875,7 @@ SlashCmdList["LOOKINGFORBOOST"] = function(input)
   input = string.lower(input or "")
   local f = buildFrame()
   if string.find(input, "debug", 1, true) then
+    if JoinChannelByName then JoinChannelByName("lfbsync") end
     local index = GetChannelName and GetChannelName("lfbsync") or 0
     local _, channelName = GetChannelName(index)
     print("|cffffd100LookingForBoost debug:|r channel " .. tostring(index) .. " " .. tostring(channelName) ..
