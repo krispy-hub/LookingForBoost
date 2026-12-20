@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.41
+-- LookingForBoost v2.1.42
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.41"
+local VERSION = "2.1.42"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -394,7 +394,10 @@ local function refreshRows(rows, side)
           selected = d.name
           DB().booster[d.name].enabled = not DB().booster[d.name].enabled
           RefreshAll(); BroadcastSync(false)
-          if not DB().booster[d.name].enabled and SendSyncMessage then SendSyncMessage("Y|" .. d.name) end
+          if not DB().booster[d.name].enabled and SendSyncMessage then
+            for _ = 1, 3 do SendSyncMessage("Y|" .. d.name) end
+            if not isListed() then for _ = 1, 3 do SendSyncMessage("X|") end end
+          end
         end)
       else
         row.line2:SetText("")
