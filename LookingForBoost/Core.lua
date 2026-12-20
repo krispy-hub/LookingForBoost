@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.36
+-- LookingForBoost v2.1.37
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.36"
+local VERSION = "2.1.37"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -706,15 +706,36 @@ end
 local PREFIX, CHANNEL = "LFB1", "lfbsync"
 local syncSent, syncReceived = 0, 0
 local delistedAt = {}
+local channelWarned = false
 local function clean(v) return string.gsub(v or "", "[|~;,]", " ") end
-function SendSyncMessage(msg)
-  if not GetChannelName then return end
+-- In the Forever client GetChannelName(CHANNEL) can return 1 with a nil name
+-- when the channel is not actually joined. Index 1 is General, so an index
+-- alone is not proof of membership: verify the name at that index matches.
+local function syncChannelIndex()
+  if not GetChannelName then return nil end
   local index = GetChannelName(CHANNEL)
-  if not index or index == 0 then
-    if JoinChannelByName then JoinChannelByName(CHANNEL) end
-    index = GetChannelName(CHANNEL)
-    if not index or index == 0 then return end
+  if index and index > 0 then
+    local _, name = GetChannelName(index)
+    if name and string.lower(name) == CHANNEL then return index end
   end
+  return nil
+end
+local function ensureSyncChannel()
+  local index = syncChannelIndex()
+  if index then channelWarned = false; return index end
+  if JoinChannelByName then JoinChannelByName(CHANNEL) end
+  index = syncChannelIndex()
+  if index then
+    channelWarned = false
+  elseif not channelWarned then
+    channelWarned = true
+    print("|cffffd100LookingForBoost:|r sync channel not joined yet, retrying automatically. No action needed.")
+  end
+  return index
+end
+function SendSyncMessage(msg)
+  local index = ensureSyncChannel()
+  if not index then return end
   local sendAddon = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage
   if sendAddon then sendAddon(PREFIX, msg, "CHANNEL", index) end
   if SendChatMessage then SendChatMessage(PREFIX .. ":" .. msg, "CHANNEL", nil, index) end
@@ -723,12 +744,8 @@ function BroadcastSync(askOthers)
   if not GetChannelName then return end
   local sendAddon = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage
   if not sendAddon then return end
-  local index = GetChannelName(CHANNEL)
-  if not index or index == 0 then
-    if JoinChannelByName then JoinChannelByName(CHANNEL) end
-    index = GetChannelName(CHANNEL)
-    if not index or index == 0 then return end
-  end
+  local index = ensureSyncChannel()
+  if not index then return end
   local function send(msg)
     syncSent = syncSent + 1
     sendAddon(PREFIX, msg, "CHANNEL", index)
@@ -875,8 +892,7 @@ SlashCmdList["LOOKINGFORBOOST"] = function(input)
   input = string.lower(input or "")
   local f = buildFrame()
   if string.find(input, "debug", 1, true) then
-    if JoinChannelByName then JoinChannelByName("lfbsync") end
-    local index = GetChannelName and GetChannelName("lfbsync") or 0
+    local index = ensureSyncChannel() or 0
     local _, channelName = GetChannelName(index)
     print("|cffffd100LookingForBoost debug:|r channel " .. tostring(index) .. " " .. tostring(channelName) ..
       ", listed " .. tostring(isListed()) .. ", queued " .. tostring(isQueued()) ..
@@ -923,6 +939,7 @@ events:RegisterEvent("ADDON_LOADED")
 for _, ev in ipairs({"GROUP_ROSTER_UPDATE", "PARTY_MEMBERS_CHANGED", "GROUP_JOINED", "GROUP_LEFT"}) do
   pcall(function() events:RegisterEvent(ev) end)
 end
+pcall(function() events:RegisterEvent("PLAYER_LOGIN") end)
 events:RegisterEvent("CHAT_MSG_ADDON")
 events:RegisterEvent("CHAT_MSG_CHANNEL")
 events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
@@ -931,7 +948,7 @@ events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
       C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
     end
-    if JoinChannelByName then JoinChannelByName(CHANNEL) end
+    ensureSyncChannel()
     local run = DB().run
     if run and run.joined and not inGroup(run.booster) then
       local booster, dungeon = run.booster, run.dungeon
@@ -942,6 +959,9 @@ events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
     end
     BroadcastSync(true)
     print("|cffffd100LookingForBoost:|r v" .. VERSION .. " loaded. Type /lfb to open.")
+  elseif event == "PLAYER_LOGIN" then
+    ensureSyncChannel()
+    BroadcastSync(true)
   elseif event == "CHAT_MSG_ADDON" then
     if a1 == PREFIX and a2 and sender then handleSync(a2, sender) end
   elseif event == "CHAT_MSG_CHANNEL" then
