@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.39
+-- LookingForBoost v2.1.40
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.39"
+local VERSION = "2.1.40"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -947,6 +947,10 @@ events:SetScript("OnEvent", function(_, event, a1, a2, _, sender)
     DB(); lastGroup = partySize()
     if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
       C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
+    end
+    if LeaveChannelByName then
+      pcall(LeaveChannelByName, "LookingForBoostSync")
+      pcall(LeaveChannelByName, "lfbsync")
     end
     ensureSyncChannel()
     local run = DB().run
