@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.35
+-- LookingForBoost v2.1.36
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.35"
+local VERSION = "2.1.36"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -703,7 +703,7 @@ local function ShowRatingPrompt(booster, dungeon)
 end
 
 -- sync
-local PREFIX, CHANNEL = "LFB1", "lfbbst"
+local PREFIX, CHANNEL = "LFB1", "lfbsync"
 local syncSent, syncReceived = 0, 0
 local delistedAt = {}
 local function clean(v) return string.gsub(v or "", "[|~;,]", " ") end
@@ -875,8 +875,8 @@ SlashCmdList["LOOKINGFORBOOST"] = function(input)
   input = string.lower(input or "")
   local f = buildFrame()
   if string.find(input, "debug", 1, true) then
-    if JoinChannelByName then JoinChannelByName("lfbbst") end
-    local index = GetChannelName and GetChannelName("lfbbst") or 0
+    if JoinChannelByName then JoinChannelByName("lfbsync") end
+    local index = GetChannelName and GetChannelName("lfbsync") or 0
     local _, channelName = GetChannelName(index)
     print("|cffffd100LookingForBoost debug:|r channel " .. tostring(index) .. " " .. tostring(channelName) ..
       ", listed " .. tostring(isListed()) .. ", queued " .. tostring(isQueued()) ..
