@@ -1,8 +1,8 @@
--- LookingForBoost v2.1.37
+-- LookingForBoost v2.1.38
 -- Fresh build matching the style 1 concept art: prompt window,
 -- Booster Board, and Dungeon List. Boostees choose, boosters get chosen.
 local ADDON_NAME = ...
-local VERSION = "2.1.37"
+local VERSION = "2.1.38"
 local SERIF = "Fonts\\FRIZQT__.TTF"
 
 local DUNGEONS = {
@@ -733,23 +733,41 @@ local function ensureSyncChannel()
   end
   return index
 end
+local function tradeChannelIndex()
+  if not GetChannelList then return nil end
+  local list = {GetChannelList()}
+  for i = 1, #list, 3 do
+    local id, name = list[i], list[i+1]
+    if name and string.find(string.lower(name), "trade", 1, true) and not string.find(string.lower(name), "local", 1, true) then
+      return id
+    end
+  end
+  return nil
+end
 function SendSyncMessage(msg)
   local index = ensureSyncChannel()
-  if not index then return end
+  local trade = tradeChannelIndex()
   local sendAddon = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage
-  if sendAddon then sendAddon(PREFIX, msg, "CHANNEL", index) end
-  if SendChatMessage then SendChatMessage(PREFIX .. ":" .. msg, "CHANNEL", nil, index) end
+  if index and sendAddon then sendAddon(PREFIX, msg, "CHANNEL", index) end
+  if SendChatMessage then
+    if index then SendChatMessage(PREFIX .. ":" .. msg, "CHANNEL", nil, index) end
+    if trade and trade ~= index then SendChatMessage(PREFIX .. ":" .. msg, "CHANNEL", nil, trade) end
+  end
 end
 function BroadcastSync(askOthers)
   if not GetChannelName then return end
   local sendAddon = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage
   if not sendAddon then return end
   local index = ensureSyncChannel()
-  if not index then return end
+  local trade = tradeChannelIndex()
+  if not index and not trade then return end
   local function send(msg)
     syncSent = syncSent + 1
-    sendAddon(PREFIX, msg, "CHANNEL", index)
-    if SendChatMessage then SendChatMessage(PREFIX .. ":" .. msg, "CHANNEL", nil, index) end
+    if index then sendAddon(PREFIX, msg, "CHANNEL", index) end
+    if SendChatMessage then
+      if index then SendChatMessage(PREFIX .. ":" .. msg, "CHANNEL", nil, index) end
+      if trade and trade ~= index then SendChatMessage(PREFIX .. ":" .. msg, "CHANNEL", nil, trade) end
+    end
   end
   if isListed() then
     local entries = {}
